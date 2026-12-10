@@ -22,7 +22,8 @@ and a table of contents.
 - **Frogmouth's look, kept**: Textual 1.0 restyled Markdown and replaced its colour palette.
   `frod/look.py` restores both — the old palette as the `frogmouth-dark` / `frogmouth-light`
   themes (<kbd>F10</kbd> switches), and the old heading boxes, green bullets and dimmed inline code.
-- **Images in the page**: an image on a line of its own is drawn in the document — sharp
+- **Images in the page**: an image on a line of its own, or an HTML `<img>` tag (a README
+  logo, with its `width` and centring), is drawn in the document — sharp
   where the terminal supports Kitty graphics or Sixel, in coloured blocks where it doesn't —
   and a click opens it in your image viewer. `frod/images.py`.
 - **Its own state**: config in `~/.config/frod/`, bookmarks and history in `~/.local/share/frod/`.

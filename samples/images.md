@@ -13,6 +13,12 @@ Click an image to open it in your image viewer.
 ![The gradient again](images/gradient.png)
 ![An orange triangle](images/triangle%20copy.png)
 
+## An HTML tag, the way READMEs add a logo: drawn, 200 px wide, centred
+
+<p align="center">
+  <img src="images/gradient.png" alt="Gradient, centred" width="200"/>
+</p>
+
 ## Inside a sentence: stays a placeholder
 
 Text before ![the triangle](images/triangle%20copy.png) and after; click the placeholder to open it.

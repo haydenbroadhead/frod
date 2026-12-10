@@ -1,7 +1,9 @@
 """Images in Markdown documents: drawn in the page, opened full size on click.
 
-Textual's Markdown shows an image as a clickable `🖼 (alt)` placeholder. Here a
-paragraph that holds nothing but local images is drawn as those images instead,
+Textual's Markdown shows an image as a clickable `🖼 (alt)` placeholder, and
+drops HTML altogether. Here a paragraph that holds nothing but local images, or
+an HTML block with `<img>` tags in it (the usual README logo), is drawn as those
+images instead,
 with textual-image picking the sharpest method the terminal offers (Kitty
 graphics, Sixel, or coloured half-blocks). Anything else (an image mid-sentence,
 a remote URL, a file that isn't there) keeps the placeholder, which stays
@@ -13,6 +15,7 @@ can use it without an import cycle.
 
 from __future__ import annotations
 
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote
 from webbrowser import open as open_url
@@ -22,6 +25,7 @@ from textual.app import ComposeResult
 from PIL import Image as PILImage
 from textual.events import Click, Resize
 from textual.widget import Widget
+from textual.widgets._markdown import MarkdownBlock
 from textual.widgets._markdown import MarkdownParagraph as TextualMarkdownParagraph
 
 # textual-image asks the terminal which graphics it supports when imported, and
@@ -32,6 +36,14 @@ from textual_image.widget import Image as TerminalImage
 
 # Whitespace between images on their own lines still counts as "only images".
 _FILLER = {"softbreak", "hardbreak"}
+
+
+def _local_image(src: str, base: Path) -> Path | None:
+    """The local file an image source names, or None for a URL or a missing file."""
+    if not src or "://" in src or src.startswith("data:"):
+        return None
+    path = (base / unquote(src)).expanduser().resolve()
+    return path if path.is_file() else None
 
 
 def _standalone_images(token: Token, base: Path | None) -> list[tuple[Path, str]] | None:
@@ -53,11 +65,8 @@ def _standalone_images(token: Token, base: Path | None) -> list[tuple[Path, str]
             continue
         if child.type != "image":
             return None
-        src = str(child.attrs.get("src", ""))
-        if "://" in src:
-            return None
-        path = (base / unquote(src)).expanduser().resolve()
-        if not path.is_file():
+        path = _local_image(str(child.attrs.get("src", "")), base)
+        if path is None:
             return None
         images.append((path, child.content or str(child.attrs.get("alt", ""))))
     return images or None
@@ -80,15 +89,26 @@ class DocumentImage(Widget):
         & > Image {
             height: auto;
         }
+
+        &.-centre {
+            align-horizontal: center;
+        }
     }
     """
 
-    def __init__(self, path: Path, alt: str) -> None:
-        super().__init__()
+    def __init__(self, path: Path, alt: str, width: int | None = None, centre: bool = False) -> None:
+        """
+        Args:
+            path: The image file.
+            alt: Its alt text, shown as a tooltip.
+            width: A display width in pixels, as an HTML `width` attribute gives.
+            centre: Centre it, as `align="center"` asks.
+        """
+        super().__init__(classes="-centre" if centre else "")
         self.path = path
         self.tooltip = f"{alt}\n\nClick to open" if alt else "Click to open"
         with PILImage.open(path) as image:  # reads the header only
-            self._pixel_width = image.width
+            self._pixel_width = min(image.width, width) if width else image.width
 
     def compose(self) -> ComposeResult:
         yield TerminalImage(str(self.path))
@@ -129,3 +149,63 @@ class MarkdownParagraph(TextualMarkdownParagraph):
             await self._markdown.mount(block)
         else:
             await super()._update_from_block(block)
+
+
+class _ImageTags(HTMLParser):
+    """Collects the `<img>` tags in a piece of HTML, and whether any of it asks to be centred."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.images: list[dict[str, str]] = []
+        self.centre = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = {name: value or "" for name, value in attrs}
+        if values.get("align", "").lower() == "center" or tag == "center":
+            self.centre = True
+        if tag == "img":
+            self.images.append(values)
+
+
+def _pixels(value: str) -> int | None:
+    """An HTML width attribute in pixels; a percentage or nonsense counts as none."""
+    value = value.strip().removesuffix("px")
+    return int(value) if value.isdigit() and int(value) > 0 else None
+
+
+class HtmlImages(MarkdownBlock):
+    """An HTML block's local `<img>` tags, drawn as images."""
+
+    DEFAULT_CSS = """
+    HtmlImages {
+        height: auto;
+        margin: 0 0 1 0;
+    }
+    """
+
+    def __init__(self, markdown, token: Token, images: list[DocumentImage]) -> None:
+        super().__init__(markdown, token)
+        self._images = images
+
+    def compose(self) -> ComposeResult:
+        yield from self._images
+
+
+def html_images(markdown, token: Token) -> HtmlImages | None:
+    """The block for an HTML token's local images, or None if it has none.
+
+    Args:
+        markdown: The Markdown widget the block is for; its `base` is the document's directory.
+        token: An unhandled token from the parser.
+    """
+    base = getattr(markdown, "base", None)
+    if token.type not in ("html_block", "html_inline") or base is None:
+        return None
+    tags = _ImageTags()
+    tags.feed(token.content)
+    images = [
+        DocumentImage(path, tag.get("alt", ""), _pixels(tag.get("width", "")), tags.centre)
+        for tag in tags.images
+        if (path := _local_image(tag.get("src", ""), base)) is not None
+    ]
+    return HtmlImages(markdown, token, images) if images else None

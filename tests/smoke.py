@@ -40,9 +40,12 @@ async def main() -> None:
         check("panes and dialogs", type(app.screen).__name__ == "Main", type(app.screen).__name__)
 
         # Mouse drag selection over the document is the reason for the Textual upgrade.
-        await pilot.mouse_down(offset=(40, 8))
-        await pilot.hover(offset=(90, 14))
-        await pilot.mouse_up(offset=(90, 14))
+        # Drag across the first paragraph of text, wherever the logo pushes it.
+        text = next(p for p in app.screen.query("MarkdownParagraph") if p._content.plain.strip())
+        start, end = (text.region.x + 2, text.region.y), (text.region.right - 2, text.region.y)
+        await pilot.mouse_down(offset=start)
+        await pilot.hover(offset=end)
+        await pilot.mouse_up(offset=end)
         await pilot.pause(0.3)
         selected = app.screen.get_selected_text() or ""
         check("drag selects text", bool(selected.strip()), repr(selected[:60]))
@@ -149,10 +152,15 @@ async def images() -> None:
         drawn = list(app.screen.query("DocumentImage"))
         names = sorted(image.path.name for image in drawn)
         check(
-            "standalone images drawn",
-            names == ["gradient.png", "gradient.png", "triangle copy.png"],
+            "standalone and HTML images drawn",
+            names == ["gradient.png", "gradient.png", "gradient.png", "triangle copy.png"],
             repr(names),
         )
+        html = app.screen.query_one("HtmlImages DocumentImage")
+        inner = html.children[0]
+        check("HTML width honoured", inner.size.width == 20, f"{inner.size.width} cells for 200px")
+        centre_gap = abs((inner.region.x - html.region.x) - (html.region.right - inner.region.right))
+        check("HTML align=center honoured", centre_gap <= 1, f"{inner.region} in {html.region}")
         check("images have a size", all(i.size.width and i.size.height for i in drawn),
               repr([tuple(i.size) for i in drawn]))
         text = " ".join(p._content.plain for p in app.screen.query("MarkdownParagraph"))

@@ -12,7 +12,7 @@ from textual.theme import Theme
 from textual.widgets import Markdown as TextualMarkdown
 from textual.widgets._markdown import MarkdownH3 as TextualMarkdownH3
 
-from .images import MarkdownParagraph
+from .images import MarkdownParagraph, html_images
 
 # Textual 0.4x's built-in palette, which Frogmouth was designed against. Textual
 # 1.0 replaced it with `textual-dark`, which swaps primary and accent among
@@ -188,6 +188,10 @@ class Markdown(TextualMarkdown):
         super().__init__(*args, **kwargs)
         self.base: Path | None = None
         """The directory of the document on disk, which image paths are relative to."""
+
+    def unhandled_token(self, token):
+        """HTML blocks with local `<img>` tags are drawn; the rest of HTML is still skipped."""
+        return html_images(self, token)
 
     async def load(self, path: Path) -> None:
         """Load a document from disk, so its images can be found next to it."""
