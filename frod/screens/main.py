@@ -16,6 +16,7 @@ from textual.screen import Screen
 from textual.widgets import Footer, Markdown
 
 from .. import __version__
+from ..look import theme_for
 from ..data import load_config, load_history, save_config, save_history
 from ..dialogs import ErrorDialog, HelpDialog, InformationDialog, InputDialog
 from ..utility import (
@@ -31,7 +32,7 @@ from ..utility.advertising import (
     ORGANISATION_NAME,
     ORGANISATION_TITLE,
     ORGANISATION_URL,
-    PACKAGE_NAME,
+    UPSTREAM_NAME,
     TEXTUAL_URL,
 )
 from ..widgets import Navigation, Omnibox, Viewer
@@ -501,8 +502,8 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
                 f"{APPLICATION_TITLE} [b dim]v{__version__}",
                 f"Built with [@click=app.visit('{TEXTUAL_URL}')]Textual[/] "
                 f"by [@click=app.visit('{ORGANISATION_URL}')]{ORGANISATION_TITLE}[/].\n\n"
-                f"[@click=app.visit('https://github.com/{ORGANISATION_NAME}/{PACKAGE_NAME}')]"
-                f"https://github.com/{ORGANISATION_NAME}/{PACKAGE_NAME}[/]",
+                f"[@click=app.visit('https://github.com/{ORGANISATION_NAME}/{UPSTREAM_NAME}')]"
+                f"https://github.com/{ORGANISATION_NAME}/{UPSTREAM_NAME}[/]",
             )
         )
 
@@ -546,8 +547,7 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
         config = load_config()
         config.light_mode = not config.light_mode
         save_config(config)
-        # pylint:disable=attribute-defined-outside-init
-        self.app.dark = not config.light_mode
+        self.app.theme = theme_for(config.light_mode)
 
     def action_reload(self) -> None:
         """Reload the current document."""

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from xdg import xdg_data_home
 
-from ..utility.advertising import ORGANISATION_NAME, PACKAGE_NAME
+from ..utility.advertising import PACKAGE_NAME
 
 
 def data_directory() -> Path:
@@ -16,7 +16,7 @@ def data_directory() -> Path:
     Note:
         As a side effect, if the directory doesn't exist it will be created.
     """
-    (target_directory := xdg_data_home() / ORGANISATION_NAME / PACKAGE_NAME).mkdir(
+    (target_directory := xdg_data_home() / PACKAGE_NAME).mkdir(
         parents=True, exist_ok=True
     )
     return target_directory

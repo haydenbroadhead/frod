@@ -1,6 +1,6 @@
 ##############################################################################
 # Common make values.
-package := frogmouth
+package := frod
 run     := poetry run
 python  := $(run) python
 textual := $(run) textual

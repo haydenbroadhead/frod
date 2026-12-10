@@ -7,94 +7,48 @@
 
 
 
-# Frogmouth
+# Frod
 
+Frod is a fork of [Frogmouth](https://github.com/Textualize/frogmouth), the Markdown viewer / browser
+for your terminal by Textualize, built with [Textual](https://github.com/Textualize/textual).
 
-Frogmouth is a Markdown viewer / browser for your terminal, built with [Textual](https://github.com/Textualize/textual).
+It opens `*.md` files locally or via a URL, with a browser-like navigation stack, history, bookmarks
+and a table of contents.
 
-Frogmouth can open `*.md` files locally or via a URL.
-There is a familiar browser-like navigation stack, history, bookmarks, and table of contents.
+## How it differs from Frogmouth
 
-<details>  
-  <summary> 🎬 Demonstration </summary>
-  <hr>
-
-A quick video tour of Frogmouth.
-
-
-
-
-https://user-images.githubusercontent.com/554369/235305502-2699a70e-c9a6-495e-990e-67606d84bbfa.mp4
-
-(thanks [Screen Studio](https://www.screen.studio/))
-
-
-</details>
-
-## Screenshots
-
-<table>
-
-<tr>
-<td>
-<img width="100%" align="left" alt="Screenshot 2023-04-28 at 15 14 53" src="https://user-images.githubusercontent.com/554369/235172015-555565a0-3df0-4e5d-b621-23e84fec82a3.png">
-</td>
-
-<td>
-<img width="100%" align="right" alt="Screenshot 2023-04-28 at 15 17 56" src="https://user-images.githubusercontent.com/554369/235172990-54460daf-baf4-4e02-aa22-9cec58d15315.png">
-</td>
-</tr>
-
-<tr>
-
-<td>
-<img width="100%" alt="Screenshot 2023-04-28 at 15 18 36" src="https://user-images.githubusercontent.com/554369/235173115-012e35fa-d737-4794-a696-0d5cb0b68490.png">
-</td>
-
-<td>
-<img width="100%" alt="Screenshot 2023-04-28 at 15 16 39" src="https://user-images.githubusercontent.com/554369/235173418-58c23583-3fb3-4ff1-a723-10fa607cdd48.png">
-</td>
-
-</tr>
-
-</table>
-
-
-## Compatibility
-
-Frogmouth runs on Linux, macOS, and Windows. Frogmouth requires Python **3.8** or above.
-
+- **Runs on current Textual (8.x)** instead of the 0.4x/0.5x upstream pins, which gives it
+  mouse text selection: drag over the document and press <kbd>ctrl</kbd>+<kbd>c</kbd> to copy.
+- **Frogmouth's look, kept**: Textual 1.0 restyled Markdown and replaced its colour palette.
+  `frod/look.py` restores both — the old palette as the `frogmouth-dark` / `frogmouth-light`
+  themes (<kbd>F10</kbd> switches), and the old heading boxes, green bullets and dimmed inline code.
+- **Its own state**: config in `~/.config/frod/`, bookmarks and history in `~/.local/share/frod/`.
+  Frogmouth's `textualize/frogmouth` directories are never read or written.
 
 ## Installing
 
-The easiest way to install Frogmouth is with [pipx](https://pypa.github.io/pipx/) (particularly if you aren't a Python developer).
+Requires Python 3.9 or above.
 
 ```
-pipx install frogmouth
+pipx install --editable ~/repos/frod
 ```
 
-You can also install Frogmouth with `pip`:
-
-```
-pip install frogmouth
-```
-
-On systems using Homebrew, you can tap into the Textualize tap and install Frogmouth with `brew`:
-
-```
-brew tap textualize/homebrew
-brew install frogmouth
-```
-
-Whichever method you use, you should have a `frogmouth` command on your path.
+`--editable` means a change to the source is live on the next run, with no reinstall.
 
 ## Running
 
-Enter `frogmouth` at the prompt to run the app, optionally followed by a path to a Markdown file:
+```
+frod README.md
+```
+
+## Checking it
 
 ```
-frogmouth README.md
+python tests/smoke.py
 ```
+
+Drives the app headless — opens a file, every pane and dialog, a drag selection, the restored
+look and the theme toggle, an omnibox command — with XDG directories in a temp dir, so it never touches real state.
 
 You can navigate with the mouse or the keyboard.
 Use <kbd>tab</kbd> and <kbd>shift</kbd>+<kbd>tab</kbd> to navigate between the various controls on screen.
@@ -105,7 +59,7 @@ You can load README files direct from GitHub repositories with the `gh` command.
 Use the following syntax:
 
 ```
-frogmouth gh textualize/textual
+frod gh textualize/textual
 ```
 
 This also works with the address bar in the app.

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from xdg import xdg_config_home
 
-from ..utility.advertising import ORGANISATION_NAME, PACKAGE_NAME
+from ..utility.advertising import PACKAGE_NAME
 
 
 @dataclass
@@ -36,7 +36,7 @@ def config_file() -> Path:
         As a side-effect, the configuration directory will be created if it
         does not exist.
     """
-    (config_dir := xdg_config_home() / ORGANISATION_NAME / PACKAGE_NAME).mkdir(
+    (config_dir := xdg_config_home() / PACKAGE_NAME).mkdir(
         parents=True, exist_ok=True
     )
     return config_dir / "configuration.json"

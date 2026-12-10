@@ -16,12 +16,12 @@ from textual.binding import Binding
 from textual.containers import VerticalScroll
 from textual.message import Message
 from textual.reactive import var
-from textual.widgets import Markdown
 from typing_extensions import Final
 
 from .. import __version__
 from ..dialogs import ErrorDialog
 from ..utility.advertising import APPLICATION_TITLE, USER_AGENT
+from ..look import Markdown
 
 PLACEHOLDER = f"""\
 # {APPLICATION_TITLE} {__version__}

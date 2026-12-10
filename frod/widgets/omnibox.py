@@ -13,7 +13,7 @@ from textual.reactive import var
 from textual.widgets import Input
 
 from ..utility import is_likely_url
-from ..utility.advertising import DISCORD, ORGANISATION_NAME, PACKAGE_NAME
+from ..utility.advertising import DISCORD, ORGANISATION_NAME, PACKAGE_NAME, UPSTREAM_NAME
 
 
 class Omnibox(Input):
@@ -350,7 +350,7 @@ class Omnibox(Input):
 
     def command_changelog(self, _: str) -> None:
         """The command to show the application's own ChangeLog"""
-        self.command_github(f"{ORGANISATION_NAME}/{PACKAGE_NAME} ChangeLog.md")
+        self.command_github(f"{ORGANISATION_NAME}/{UPSTREAM_NAME} ChangeLog.md")
 
     def command_obsidian(self, vault: str) -> None:
         """The command to visit an obsidian vault, if one can be seen.

@@ -13,11 +13,14 @@ ORGANISATION_TITLE: Final[str] = "Textualize"
 ORGANISATION_URL: Final[str] = "https://www.textualize.io/"
 """The organisation URL."""
 
-PACKAGE_NAME: Final[str] = "frogmouth"
+PACKAGE_NAME: Final[str] = "frod"
 """The name of the package."""
 
-APPLICATION_TITLE: Final[str] = "Frogmouth"
+APPLICATION_TITLE: Final[str] = "Frod"
 """The title of the application."""
+
+UPSTREAM_NAME: Final[str] = "frogmouth"
+"""The upstream project Frod is forked from, under ORGANISATION_NAME."""
 
 USER_AGENT: Final[str] = f"{PACKAGE_NAME} v{__version__}"
 """The user agent to use when making web requests."""

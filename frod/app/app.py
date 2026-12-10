@@ -5,11 +5,13 @@ from webbrowser import open as open_url
 
 from textual import __version__ as textual_version  # pylint: disable=no-name-in-module
 from textual.app import App
+from textual.binding import Binding
 
 from .. import __version__
 from ..data import load_config
 from ..screens import Main
 from ..utility.advertising import APPLICATION_TITLE, PACKAGE_NAME
+from ..look import APP_CSS, DARK, LIGHT, theme_for
 
 
 class MarkdownViewer(App[None]):
@@ -20,6 +22,12 @@ class MarkdownViewer(App[None]):
 
     ENABLE_COMMAND_PALETTE = False
 
+    CSS = APP_CSS
+
+    # Textual 1.0 made its own ctrl+q a hidden priority binding, which hides the
+    # screen's "Quit" from the footer; shadow it with a visible one.
+    BINDINGS = [Binding("ctrl+q", "quit", "Quit", priority=True)]
+
     def __init__(self, cli_args: Namespace) -> None:
         """Initialise the application.
 
@@ -28,11 +36,17 @@ class MarkdownViewer(App[None]):
         """
         super().__init__()
         self._args = cli_args
-        self.dark = not load_config().light_mode
+        self.register_theme(DARK)
+        self.register_theme(LIGHT)
+        self.theme = theme_for(load_config().light_mode)
 
     def on_mount(self) -> None:
         """Set up the application after the DOM is ready."""
         self.push_screen(Main(" ".join(self._args.file) if self._args.file else None))
+
+    def get_key_display(self, binding: Binding) -> str:
+        """Show keys as Frogmouth did: `CTRL+N`, not Textual 1.0's `^n`."""
+        return binding.key_display or binding.key.upper()
 
     def action_visit(self, url: str) -> None:
         """Visit the given URL, via the operating system.
