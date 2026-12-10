@@ -4,9 +4,6 @@ from typing_extensions import Final
 
 from .. import __version__
 
-ORGANISATION_NAME: Final[str] = "textualize"
-"""The organisation name to use when creating namespaced resources."""
-
 ORGANISATION_TITLE: Final[str] = "Textualize"
 """The organisation title."""
 
@@ -19,8 +16,20 @@ PACKAGE_NAME: Final[str] = "frod"
 APPLICATION_TITLE: Final[str] = "Frod"
 """The title of the application."""
 
-UPSTREAM_NAME: Final[str] = "frogmouth"
-"""The upstream project Frod is forked from, under ORGANISATION_NAME."""
+REPOSITORY: Final[str] = "haydenbroadhead/frod"
+"""Frod's GitHub repository, as owner/name."""
+
+REPOSITORY_URL: Final[str] = f"https://github.com/{REPOSITORY}"
+"""Frod's home page."""
+
+UPSTREAM_TITLE: Final[str] = "Frogmouth"
+"""The project Frod is forked from."""
+
+UPSTREAM_URL: Final[str] = "https://github.com/Textualize/frogmouth"
+"""The upstream project's home page."""
+
+FORKED_FROM: Final[str] = f"a fork of [{UPSTREAM_TITLE}]({UPSTREAM_URL}) by Textualize"
+"""The one-line credit, in Markdown, wherever Frod introduces itself."""
 
 USER_AGENT: Final[str] = f"{PACKAGE_NAME} v{__version__}"
 """The user agent to use when making web requests."""

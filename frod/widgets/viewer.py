@@ -20,13 +20,13 @@ from typing_extensions import Final
 
 from .. import __version__
 from ..dialogs import ErrorDialog
-from ..utility.advertising import APPLICATION_TITLE, USER_AGENT
+from ..utility.advertising import APPLICATION_TITLE, FORKED_FROM, USER_AGENT
 from ..look import Markdown
 
 PLACEHOLDER = f"""\
 # {APPLICATION_TITLE} {__version__}
 
-Welcome to {APPLICATION_TITLE}!
+Welcome to {APPLICATION_TITLE}, {FORKED_FROM}!
 """
 
 
@@ -44,6 +44,16 @@ class History:
         """The list that holds the history of locations visited."""
         self._current: int = max(len(self._history) - 1, 0)
         """The current location."""
+        self._floor: int = len(self._history)
+        """The first location of this session: Back never goes below it.
+
+        The saved history is the History pane's list, not a trail to walk back
+        through, so everything loaded at startup sits below the floor.
+        """
+
+    def resume(self) -> None:
+        """Start this session on the last saved location, re-shown at startup."""
+        self._floor = max(len(self._history) - 1, 0)
 
     @property
     def location(self) -> Path | URL | None:
@@ -69,13 +79,16 @@ class History:
         Args:
             location: The location to remember.
         """
+        if len(self._history) == self._history.maxlen:
+            # The append drops the oldest entry, shifting every index down.
+            self._floor = max(self._floor - 1, 0)
         self._history.append(location)
         self._current = len(self._history) - 1
 
     @property
     def can_go_back(self) -> bool:
         """Is there an earlier location to go back to?"""
-        return self._current > 0
+        return self._current > self._floor
 
     @property
     def can_go_forward(self) -> bool:
@@ -106,6 +119,8 @@ class History:
 
     def __delitem__(self, index: int) -> None:
         del self._history[index]
+        if index < self._floor:
+            self._floor -= 1
         self._current = max(len(self._history) - 1, self._current)
 
 

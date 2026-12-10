@@ -67,7 +67,7 @@ def get_args() -> Namespace:
     # Create the parser object.
     parser = ArgumentParser(
         prog=PACKAGE_NAME,
-        description=f"{APPLICATION_TITLE} -- A Markdown viewer for the terminal.",
+        description=f"{APPLICATION_TITLE} -- A Markdown viewer for the terminal, forked from Frogmouth.",
         epilog=f"v{__version__}",
     )
 

@@ -29,11 +29,12 @@ from ..utility import (
 )
 from ..utility.advertising import (
     APPLICATION_TITLE,
-    ORGANISATION_NAME,
     ORGANISATION_TITLE,
     ORGANISATION_URL,
-    UPSTREAM_NAME,
+    REPOSITORY_URL,
     TEXTUAL_URL,
+    UPSTREAM_TITLE,
+    UPSTREAM_URL,
 )
 from ..widgets import Navigation, Omnibox, Viewer
 from ..widgets.navigation_panes import Bookmarks, History, LocalFiles
@@ -165,7 +166,8 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
         if self._initial_location is None and history:
             # ...start up revisiting the last location the user was looking
             # at.
-            self.query_one(Viewer).visit(history[-1], remember=False)
+            (viewer := self.query_one(Viewer)).history.resume()
+            viewer.visit(history[-1], remember=False)
             self.query_one(Omnibox).value = str(history[-1])
         elif self._initial_location is not None:
             # Seems there is an initial location; so let's start up looking
@@ -514,10 +516,10 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
         self.app.push_screen(
             InformationDialog(
                 f"{APPLICATION_TITLE} [b dim]v{__version__}",
-                f"Built with [@click=app.visit('{TEXTUAL_URL}')]Textual[/] "
-                f"by [@click=app.visit('{ORGANISATION_URL}')]{ORGANISATION_TITLE}[/].\n\n"
-                f"[@click=app.visit('https://github.com/{ORGANISATION_NAME}/{UPSTREAM_NAME}')]"
-                f"https://github.com/{ORGANISATION_NAME}/{UPSTREAM_NAME}[/]",
+                f"A fork of [@click=app.visit('{UPSTREAM_URL}')]{UPSTREAM_TITLE}[/] "
+                f"by [@click=app.visit('{ORGANISATION_URL}')]{ORGANISATION_TITLE}[/], "
+                f"built with [@click=app.visit('{TEXTUAL_URL}')]Textual[/].\n\n"
+                f"[@click=app.visit('{REPOSITORY_URL}')]{REPOSITORY_URL}[/]",
             )
         )
 

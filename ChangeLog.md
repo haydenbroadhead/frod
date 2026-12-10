@@ -1,6 +1,31 @@
+# Frod ChangeLog
+
+## [0.10.0] - 2026-12-10
+
+Forked from [Frogmouth](https://github.com/Textualize/frogmouth) 0.9.2 plus its unreleased changes.
+
+### Changed
+
+- Runs on Textual 8, which brings mouse text selection: drag to select, `ctrl+c` to copy.
+- Frogmouth's look kept on the new Textual: its colours, boxed headings, green bullets.
+- Config, bookmarks and history live in `frod` directories of their own.
+
+### Added
+
+- Back and Forward in the footer, greyed out when there is nowhere to go. They cover
+  this session only: Back stops at the first page opened. Earlier sessions stay in the
+  History pane (`ctrl+y`).
+
+### Fixed
+
+- A link to another local Markdown file no longer also opens in the browser.
+- `F10` switches between dark and light again.
+
 # Frogmouth ChangeLog
 
-## Unreleased
+Upstream's history, up to the fork.
+
+## Unreleased (at the fork)
 
 ### Added
 

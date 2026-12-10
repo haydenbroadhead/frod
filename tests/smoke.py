@@ -104,6 +104,39 @@ async def links() -> None:
         check("forward click goes forward", viewer.location == docs / "second.md", str(viewer.location))
 
 
+async def session_history() -> None:
+    """Back is per session: it stops at the first page opened, even with saved history."""
+    docs = Path(tempfile.mkdtemp())
+    for name in ("old", "start", "next"):
+        (docs / f"{name}.md").write_text(f"# {name}\n\n[next](next.md)\n")
+    from frod.data import save_history
+    save_history([docs / "old.md"])
+    app = MarkdownViewer(cli_args=Namespace(file=[str(docs / "start.md")]))
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause(1)
+        viewer = app.screen.query_one("Viewer")
+        check("no back on a fresh start", not viewer.history.can_go_back)
+        await pilot.press("ctrl+left")
+        await pilot.pause(0.5)
+        check("back on a fresh start stays", viewer.location == docs / "start.md", str(viewer.location))
+        markdown = app.screen.query_one("Viewer Markdown")
+        markdown.post_message(markdown.LinkClicked(markdown, "next.md"))
+        await pilot.pause(1)
+        for _ in range(3):
+            await pilot.press("ctrl+left")
+            await pilot.pause(0.5)
+        check("back stops at the session start", viewer.location == docs / "start.md", str(viewer.location))
+
+    # No file given: Frod reopens the last saved page, and that is the session start.
+    app = MarkdownViewer(cli_args=Namespace(file=[]))
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause(1)
+        viewer = app.screen.query_one("Viewer")
+        check("reopened last page", viewer.location == docs / "next.md", str(viewer.location))
+        check("no back on a resumed start", not viewer.history.can_go_back)
+
+
 asyncio.run(main())
 asyncio.run(links())
+asyncio.run(session_history())
 sys.exit(1 if FAILED else 0)

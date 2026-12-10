@@ -10,7 +10,7 @@ from textual.widgets import Button
 from typing_extensions import Final
 
 from .. import __version__
-from ..utility.advertising import APPLICATION_TITLE
+from ..utility.advertising import APPLICATION_TITLE, FORKED_FROM
 from ..look import Markdown
 
 HELP: Final[
@@ -20,7 +20,7 @@ HELP: Final[
 
 Welcome to {APPLICATION_TITLE} Help!
 
-{APPLICATION_TITLE} was built with [Textual](https://github.com/Textualize/textual).
+{APPLICATION_TITLE} is {FORKED_FROM}, built with [Textual](https://github.com/Textualize/textual).
 
 
 ## Navigation keys
@@ -58,7 +58,7 @@ Press `/` or click the address bar, then enter any of the following commands:
 | `bookmarks` | `b`, `bm` | | Show the bookmarks list |
 | `bitbucket` | `bb` | `<repo-info>` | View a file on BitBucket (see below) |
 | `codeberg` | `cb` | `<repo-info>` | View a file on Codeberg (see below) |
-| `changelog` | `cl` | | View the Frogmouth ChangeLog |
+| `changelog` | `cl` | | View the Frod ChangeLog |
 | `chdir` | `cd` | `<dir>` | Switch the local file browser to a new directory |
 | `contents` | `c`, `toc` | | Show the table of contents for the document |
 | `discord` | | | Visit the Textualize Discord server |
