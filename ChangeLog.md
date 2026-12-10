@@ -12,6 +12,9 @@ Forked from [Frogmouth](https://github.com/Textualize/frogmouth) 0.9.2 plus its 
 
 ### Added
 
+- Images on a line of their own are drawn in the document, at their natural size or the
+  page width, whichever is smaller; click one to open it in the image viewer. Images in
+  a sentence, remote images and missing files keep the clickable placeholder.
 - Back and Forward in the footer, greyed out when there is nowhere to go. They cover
   this session only: Back stops at the first page opened. Earlier sessions stay in the
   History pane (`ctrl+y`).

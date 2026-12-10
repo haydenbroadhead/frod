@@ -33,6 +33,7 @@ textual = ">=8.2,<9"
 typing-extensions = "^4.5.0"
 httpx = "^0.24.1"
 xdg = "^6.0.0"
+textual-image = ">=0.14,<1"
 
 
 [tool.poetry.group.dev.dependencies]

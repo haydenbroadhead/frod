@@ -136,7 +136,46 @@ async def session_history() -> None:
         check("no back on a resumed start", not viewer.history.can_go_back)
 
 
+async def images() -> None:
+    """Standalone local images are drawn; everything else stays a clickable placeholder."""
+    import frod.images
+
+    samples = Path(__file__).resolve().parent.parent / "samples"
+    opened: list[str] = []
+    frod.images.open_url = opened.append  # type: ignore[assignment]
+    app = MarkdownViewer(cli_args=Namespace(file=[str(samples / "images.md")]))
+    async with app.run_test(size=(120, 60)) as pilot:
+        await pilot.pause(2)
+        drawn = list(app.screen.query("DocumentImage"))
+        names = sorted(image.path.name for image in drawn)
+        check(
+            "standalone images drawn",
+            names == ["gradient.png", "gradient.png", "triangle copy.png"],
+            repr(names),
+        )
+        check("images have a size", all(i.size.width and i.size.height for i in drawn),
+              repr([tuple(i.size) for i in drawn]))
+        text = " ".join(p._content.plain for p in app.screen.query("MarkdownParagraph"))
+        for alt in ("the triangle", "Missing picture", "Textual logo"):
+            check(f"placeholder kept: {alt}", f"🖼  {alt}" in text, alt)
+        drawn[0].scroll_visible(animate=False)
+        await pilot.pause(0.3)
+        await pilot.click(drawn[0])
+        await pilot.pause(0.3)
+        check("click opens the file", opened == [(samples / "images/gradient.png").as_uri()], repr(opened))
+
+    # The same image paths mean nothing for a document that isn't on disk.
+    app = MarkdownViewer(cli_args=Namespace(file=[]))
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause(1)
+        markdown = app.screen.query_one("Viewer Markdown")
+        await markdown.update((samples / "images.md").read_text())
+        await pilot.pause(1)
+        check("no images without a directory", not app.screen.query("DocumentImage"))
+
+
 asyncio.run(main())
 asyncio.run(links())
+asyncio.run(images())
 asyncio.run(session_history())
 sys.exit(1 if FAILED else 0)

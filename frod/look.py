@@ -6,9 +6,13 @@ rather than by pinning Textual back. This module imports only from Textual, so
 any part of Frod can use it without an import cycle.
 """
 
+from pathlib import Path
+
 from textual.theme import Theme
 from textual.widgets import Markdown as TextualMarkdown
 from textual.widgets._markdown import MarkdownH3 as TextualMarkdownH3
+
+from .images import MarkdownParagraph
 
 # Textual 0.4x's built-in palette, which Frogmouth was designed against. Textual
 # 1.0 replaced it with `textual-dark`, which swaps primary and accent among
@@ -170,7 +174,11 @@ class Markdown(TextualMarkdown):
     # Frogmouth's order: a filled circle at the top level, not Textual 1.0's small dot.
     BULLETS = ["● ", "▪ ", "‣ ", "• ", "⭑ "]
 
-    BLOCKS = {**TextualMarkdown.BLOCKS, "h3": MarkdownH3}
+    BLOCKS = {
+        **TextualMarkdown.BLOCKS,
+        "h3": MarkdownH3,
+        "paragraph_open": MarkdownParagraph,
+    }
 
     def __init__(self, *args, **kwargs) -> None:
         # Textual 1.0 started opening every clicked link in the system browser
@@ -178,6 +186,17 @@ class Markdown(TextualMarkdown):
         # anchors scroll), so the widget must leave links alone.
         kwargs.setdefault("open_links", False)
         super().__init__(*args, **kwargs)
+        self.base: Path | None = None
+        """The directory of the document on disk, which image paths are relative to."""
+
+    async def load(self, path: Path) -> None:
+        """Load a document from disk, so its images can be found next to it."""
+        self.base = Path(str(path).split("#", 1)[0]).expanduser().resolve().parent
+        try:
+            await super().load(path)
+        finally:
+            # A later update() (a remote page, the welcome text) has no directory.
+            self.base = None
 
 
 APP_CSS = """
