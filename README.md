@@ -30,16 +30,21 @@ and a table of contents.
 Requires Python 3.9 or above.
 
 ```
-pipx install --editable ~/repos/frod
+pipx install --editable .
 ```
 
-`--editable` means a change to the source is live on the next run, with no reinstall.
+Run it from a clone of this repo. `--editable` means a change to the source is live on the next run, with no reinstall.
 
 ## Running
 
 ```
 frod README.md
 ```
+
+## Trying it
+
+`frod samples/README.md` opens a folder of linked documents: each kind of link Frod
+should handle, and every Markdown element the look restyles.
 
 ## Checking it
 

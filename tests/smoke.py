@@ -71,5 +71,39 @@ async def main() -> None:
     check("no crash on exit", app.return_code in (0, None), str(app.return_code))
 
 
+async def links() -> None:
+    """A link to another local Markdown file opens it in Frod, not in a browser."""
+    docs = Path(tempfile.mkdtemp())
+    (docs / "first.md").write_text("# First\n\nSee [the second](second.md).\n")
+    (docs / "second.md").write_text("# Second\n")
+    app = MarkdownViewer(cli_args=Namespace(file=[str(docs / "first.md")]))
+    opened: list[str] = []
+    app.open_url = lambda url, **_: opened.append(url)  # type: ignore[method-assign]
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause(1)
+        markdown = app.screen.query_one("Viewer Markdown")
+        markdown.post_message(markdown.LinkClicked(markdown, "second.md"))
+        await pilot.pause(1)
+        location = app.screen.query_one("Viewer").location
+        check("local link opens in frod", location == docs / "second.md", str(location))
+        check("local link not sent to browser", not opened, repr(opened))
+
+        # Back and Forward in the footer: clickable, and disabled at either end.
+        def footer_key(action: str):
+            return next(k for k in app.screen.query("FooterKey") if k.action == action)
+
+        check("back enabled", not footer_key("backward").has_class("-disabled"))
+        check("forward disabled at the end", footer_key("forward").has_class("-disabled"))
+        await pilot.click(footer_key("backward"))
+        await pilot.pause(1)
+        viewer = app.screen.query_one("Viewer")
+        check("back click goes back", viewer.location == docs / "first.md", str(viewer.location))
+        check("forward enabled after back", not footer_key("forward").has_class("-disabled"))
+        await pilot.click(footer_key("forward"))
+        await pilot.pause(1)
+        check("forward click goes forward", viewer.location == docs / "second.md", str(viewer.location))
+
+
 asyncio.run(main())
+asyncio.run(links())
 sys.exit(1 if FAILED else 0)

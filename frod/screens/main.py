@@ -77,8 +77,8 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
         Binding("ctrl+b", "bookmarks", "", show=False),
         Binding("ctrl+d", "bookmark_this", "", show=False),
         Binding("ctrl+l", "local_files", "", show=False),
-        Binding("ctrl+left", "backward", "", show=False),
-        Binding("ctrl+right", "forward", "", show=False),
+        Binding("ctrl+left", "backward", "Back", key_display="CTRL+←"),
+        Binding("ctrl+right", "forward", "Forward", key_display="CTRL+→"),
         Binding("ctrl+r", "reload", "", show=False),
         Binding("ctrl+t", "table_of_contents", "", show=False),
         Binding("ctrl+y", "history", "", show=False),
@@ -349,6 +349,8 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
         # Having safely arrived at a new location, that implies that we want
         # to focus on the viewer.
         self.query_one(Viewer).focus()
+        # Back/forward moves don't update the history list, only the position.
+        self.refresh_bindings()
 
     def on_viewer_history_updated(self, event: Viewer.HistoryUpdated) -> None:
         """Handle the viewer updating the history.
@@ -357,6 +359,7 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
             event: The history update event.
         """
         self.query_one(Navigation).history.update_from(event.viewer.history.locations)
+        self.refresh_bindings()
         save_history(event.viewer.history.locations)
 
     def on_markdown_table_of_contents_updated(
@@ -482,6 +485,17 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
     def action_history(self) -> None:
         """Display and focus the history pane."""
         self.query_one(Navigation).jump_to_history()
+
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        """Grey out Back and Forward in the footer when there is nowhere to go.
+
+        Returning None (rather than False) keeps the binding visible but disabled.
+        """
+        if action in ("backward", "forward"):
+            history = self.query_one(Viewer).history
+            able = history.can_go_back if action == "backward" else history.can_go_forward
+            return True if able else None
+        return True
 
     def action_backward(self) -> None:
         """Go backward in the history."""

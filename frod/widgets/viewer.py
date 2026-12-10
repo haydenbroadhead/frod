@@ -72,13 +72,23 @@ class History:
         self._history.append(location)
         self._current = len(self._history) - 1
 
+    @property
+    def can_go_back(self) -> bool:
+        """Is there an earlier location to go back to?"""
+        return self._current > 0
+
+    @property
+    def can_go_forward(self) -> bool:
+        """Is there a later location to go forward to?"""
+        return self._current < len(self._history) - 1
+
     def back(self) -> bool:
         """Go back in the history.
 
         Returns:
             `True` if the location changed, `False` if not.
         """
-        if self._current:
+        if self.can_go_back:
             self._current -= 1
             return True
         return False
@@ -89,7 +99,7 @@ class History:
         Returns:
             `True` if the location changed, `False` if not.
         """
-        if self._current < len(self._history) - 1:
+        if self.can_go_forward:
             self._current += 1
             return True
         return False

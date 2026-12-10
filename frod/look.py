@@ -172,6 +172,13 @@ class Markdown(TextualMarkdown):
 
     BLOCKS = {**TextualMarkdown.BLOCKS, "h3": MarkdownH3}
 
+    def __init__(self, *args, **kwargs) -> None:
+        # Textual 1.0 started opening every clicked link in the system browser
+        # itself. Frod handles LinkClicked (another .md file opens in the viewer,
+        # anchors scroll), so the widget must leave links alone.
+        kwargs.setdefault("open_links", False)
+        super().__init__(*args, **kwargs)
+
 
 APP_CSS = """
 /* Old Textual painted screens in $surface; Textual 1.0 moved them to $background,
