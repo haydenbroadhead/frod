@@ -95,6 +95,11 @@ async def links() -> None:
         def footer_key(action: str):
             return next(k for k in app.screen.query("FooterKey") if k.action == action)
 
+        labels = [k.render().plain for k in app.screen.query("FooterKey")]
+        check("footer reads action (key)", labels[:3] == ["Back (CTRL+←)", "Forward (CTRL+→)", "Help (F1)"],
+              repr(labels))
+        keys = list(app.screen.query("FooterKey"))
+        check("footer keys divided", not keys[0].styles.border_left[0] and all(k.styles.border_left[0] for k in keys[1:]))
         check("back enabled", not footer_key("backward").has_class("-disabled"))
         check("forward disabled at the end", footer_key("forward").has_class("-disabled"))
         await pilot.click(footer_key("backward"))

@@ -13,7 +13,7 @@ from textual.binding import Binding
 from textual.containers import Horizontal
 from textual.events import Paste
 from textual.screen import Screen
-from textual.widgets import Footer, Markdown
+from textual.widgets import Markdown
 
 from .. import __version__
 from ..look import theme_for
@@ -36,7 +36,7 @@ from ..utility.advertising import (
     UPSTREAM_TITLE,
     UPSTREAM_URL,
 )
-from ..widgets import Navigation, Omnibox, Viewer
+from ..widgets import Footer, Navigation, Omnibox, Viewer
 from ..widgets.navigation_panes import Bookmarks, History, LocalFiles
 
 

@@ -20,6 +20,7 @@ Forked from [Frogmouth](https://github.com/Textualize/frogmouth) 0.9.2 plus its 
 - Back and Forward in the footer, greyed out when there is nowhere to go. They cover
   this session only: Back stops at the first page opened. Earlier sessions stay in the
   History pane (`ctrl+y`).
+- The footer lists each action as `Name (key)`, with a heavy rule between them.
 
 ### Fixed
 

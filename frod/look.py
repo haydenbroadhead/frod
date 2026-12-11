@@ -226,13 +226,9 @@ Footer, FooterKey, FooterKey .footer-key--description {
 }
 
 FooterKey .footer-key--key {
-    background: $accent-darken-2;
-    color: $text;
+    background: $accent;
+    color: $text 70%;
     text-style: bold;
-}
-
-FooterKey .footer-key--description {
-    padding: 0 1;
 }
 """
 """App-wide styles: everything outside the document that Textual 1.0 restyled."""
