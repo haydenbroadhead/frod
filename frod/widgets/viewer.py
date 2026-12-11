@@ -14,6 +14,7 @@ from textual import work
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import VerticalScroll
+from textual.events import Leave, MouseMove
 from textual.message import Message
 from textual.reactive import var
 from typing_extensions import Final
@@ -21,7 +22,9 @@ from typing_extensions import Final
 from .. import __version__
 from ..dialogs import ErrorDialog
 from ..utility.advertising import APPLICATION_TITLE, FORKED_FROM, USER_AGENT
+from ..links import describe, href_at, resolve
 from ..look import Markdown
+from .link_tip import LinkTip
 
 PLACEHOLDER = f"""\
 # {APPLICATION_TITLE} {__version__}
@@ -185,6 +188,22 @@ class Viewer(VerticalScroll, can_focus=True, can_focus_children=True):
     def location(self) -> Path | URL | None:
         """The location that is currently being visited."""
         return self.history.location if self.viewing_location else None
+
+    def on_mouse_move(self, event: MouseMove) -> None:
+        """Hovering a link shows where it goes; moving off it hides that."""
+        tip = self.screen.query_one(LinkTip)
+        href = href_at(event.style)
+        if href is None:
+            tip.hide()
+        else:
+            tip.show(describe(resolve(href, self.location), href))
+
+    def on_leave(self, _: Leave) -> None:
+        self.screen.query_one(LinkTip).hide()
+
+    # A click (which may load another page) or a scroll moves the text from under
+    # the mouse without a mouse move, so the tooltip would be left pointing at nothing.
+    on_mouse_down = on_mouse_scroll_up = on_mouse_scroll_down = on_leave
 
     def scroll_to_block(self, block_id: str) -> None:
         """Scroll the document to the given block ID.

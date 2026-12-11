@@ -21,6 +21,9 @@ Forked from [Frogmouth](https://github.com/Textualize/frogmouth) 0.9.2 plus its 
   this session only: Back stops at the first page opened. Earlier sessions stay in the
   History pane (`ctrl+y`).
 - The footer lists each action as `Name (key)`, with a heavy rule between them.
+- Hovering a link shows its target in an outlined tooltip, with an icon for its kind: 📄 Markdown
+  (opens in Frod), 🌐 web page (opens in the browser), 📎 other file, § section of this page,
+  ⚠ a link Frod can't follow. It shows at once; `link_tooltip_delay` in the config sets a wait.
 
 ### Fixed
 

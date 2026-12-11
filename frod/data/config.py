@@ -25,6 +25,9 @@ class Config:
     navigation_left: bool = True
     """Should navigation be docked to the left side of the screen?"""
 
+    link_tooltip_delay: float = 0.0
+    """Seconds the mouse has to stay on a link before the tooltip saying where it goes shows."""
+
 
 def config_file() -> Path:
     """Get the path to the configuration file.

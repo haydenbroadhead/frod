@@ -16,6 +16,7 @@ from textual.screen import Screen
 from textual.widgets import Markdown
 
 from .. import __version__
+from ..links import Anchor, resolve
 from ..look import theme_for
 from ..data import load_config, load_history, save_config, save_history
 from ..dialogs import ErrorDialog, HelpDialog, InformationDialog, InputDialog
@@ -24,7 +25,6 @@ from ..utility import (
     build_raw_codeberg_url,
     build_raw_github_url,
     build_raw_gitlab_url,
-    is_likely_url,
     maybe_markdown,
 )
 from ..utility.advertising import (
@@ -36,7 +36,7 @@ from ..utility.advertising import (
     UPSTREAM_TITLE,
     UPSTREAM_URL,
 )
-from ..widgets import Footer, Navigation, Omnibox, Viewer
+from ..widgets import Footer, LinkTip, Navigation, Omnibox, Viewer
 from ..widgets.navigation_panes import Bookmarks, History, LocalFiles
 
 
@@ -112,6 +112,7 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
             yield Navigation()
             yield Viewer(classes="focusable")
         yield Footer()
+        yield LinkTip()
 
     def visit(self, location: Path | URL, remember: bool = True) -> None:
         """Visit the given location.
@@ -392,38 +393,13 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
         Args:
             event: The Markdown link click event to handle.
         """
-        # We'll be using the current location to help work out some relative
-        # things.
-        current_location = self.query_one(Viewer).location
-        # If the link we're to handle obviously looks like URL...
-        if is_likely_url(event.href):
-            # ...handle it as such. No point in trying to do anything else.
-            self.visit(URL(event.href))
-        elif isinstance(current_location, URL):
-            # Seems we're currently visiting a remote location, and the href
-            # looks like a simple file path, so let's make a best effort to
-            # visit the file at the remote location.
-            self.visit(current_location.copy_with().join(event.href))
-        elif (local_file := Path(event.href)).exists():
-            # It looks like a local file and it exists...
-            self.visit(local_file)
-        elif (
-            isinstance(current_location, Path)
-            and (local_file := (current_location.parent / Path(event.href)))
-            .absolute()
-            .exists()
-        ):
-            # It looks like a local file, and tested relative to the
-            # document we found it exists in the local filesystem, so let's
-            # assume that's what we're supposed to handle.
-            self.visit(local_file)
-        elif event.href.startswith("#") and event.markdown.goto_anchor(event.href[1:]):
-            # The href started with a # and the remains of it were satisfied
-            # as an anchor within the document of the Markdown. We should
-            # have scrolled to about the right spot in the document so we
-            # don't need to do anything else.
-            pass
-        else:
+        target = resolve(event.href, self.query_one(Viewer).location)
+        if isinstance(target, Anchor):
+            if not event.markdown.goto_anchor(target):
+                target = None
+        elif target is not None:
+            self.visit(target)
+        if target is None:
             # Yeah, not sure *what* this link is. Rather than silently fail,
             # let's let the user know we don't know how to process this.
             self.app.push_screen(

@@ -26,6 +26,11 @@ and a table of contents.
   logo, with its `width` and centring), is drawn in the document — sharp
   where the terminal supports Kitty graphics or Sixel, in coloured blocks where it doesn't —
   and stays put when clicked. `frod/images.py`.
+- **Links say where they go**: hovering a link shows its target behind an icon: 📄 Markdown
+  (opens in Frod), 🌐 a web page (opens in your browser), 📎 another file (opens in its own app),
+  § a section of this page, ⚠ a link Frod can't follow. It shows at once; set
+  `link_tooltip_delay` (seconds) in `~/.config/frod/configuration.json` to wait first.
+  `frod/links.py`, `frod/widgets/link_tip.py`.
 - **Its own state**: config in `~/.config/frod/`, bookmarks and history in `~/.local/share/frod/`.
   Frogmouth's `textualize/frogmouth` directories are never read or written.
 

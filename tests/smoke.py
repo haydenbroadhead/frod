@@ -112,6 +112,54 @@ async def links() -> None:
         check("forward click goes forward", viewer.location == docs / "second.md", str(viewer.location))
 
 
+async def link_tooltips() -> None:
+    """Hovering a link shows an icon for its kind and its target, at once or after the configured delay."""
+    from frod.data import load_config, save_config
+
+    docs = Path(tempfile.mkdtemp())
+    (docs / "first.md").write_text(
+        "# First\n\n[local](second.md)\n\n[web](https://example.com/)\n\n"
+        "[section](#first)\n\n[gone](missing.md)\n\nplain text\n"
+    )
+    (docs / "second.md").write_text("# Second\n")
+    app = MarkdownViewer(cli_args=Namespace(file=[str(docs / "first.md")]))
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause(1)
+        paragraphs = list(app.screen.query("Viewer MarkdownParagraph"))
+        tip = app.screen.query_one("LinkTip")
+
+        async def tip_over(index: int, x: int = 1) -> str | None:
+            # The tooltip under the line above can be in the way; the first move clears it.
+            for step in (x + 1, x):
+                await pilot.hover(paragraphs[index], offset=(step, 0))
+                await pilot.pause(0.05)
+            return str(tip.render()) if tip.display else None
+
+        local = await tip_over(0)
+        check("hover: local markdown", local == f"📄 {docs / 'second.md'}", repr(local))
+        check("hover: shown at once", local is not None)
+        await pilot.hover(paragraphs[0], offset=(3, 0))
+        await pilot.pause(0.05)
+        check("hover: still shown moving along the link", tip.display)
+        check("hover: outlined", tip.styles.border_top[0] == "solid", repr(tip.styles.border_top))
+        web = await tip_over(1)
+        check("hover: web link", web == "🌐 https://example.com/", repr(web))
+        section = await tip_over(2)
+        check("hover: section", section == "§ #first", repr(section))
+        gone = await tip_over(3)
+        check("hover: unfollowable", gone == "⚠ missing.md", repr(gone))
+        check("hover: off a link hides it", await tip_over(4) is None)
+
+        config = load_config()
+        config.link_tooltip_delay = 0.3
+        save_config(config)
+        check("hover: waits for the configured delay", await tip_over(1) is None)
+        await pilot.pause(0.4)
+        check("hover: shown after the delay", tip.display)
+        config.link_tooltip_delay = 0.0
+        save_config(config)
+
+
 async def session_history() -> None:
     """Back is per session: it stops at the first page opened, even with saved history."""
     docs = Path(tempfile.mkdtemp())
@@ -186,5 +234,6 @@ async def images() -> None:
 asyncio.run(main())
 asyncio.run(links())
 asyncio.run(images())
+asyncio.run(link_tooltips())
 asyncio.run(session_history())
 sys.exit(1 if FAILED else 0)
