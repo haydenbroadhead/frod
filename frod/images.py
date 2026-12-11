@@ -1,4 +1,4 @@
-"""Images in Markdown documents: drawn in the page, opened full size on click.
+"""Images in Markdown documents, drawn in the page.
 
 Textual's Markdown shows an image as a clickable `🖼 (alt)` placeholder, and
 drops HTML altogether. Here a paragraph that holds nothing but local images, or
@@ -18,12 +18,11 @@ from __future__ import annotations
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote
-from webbrowser import open as open_url
 
 from markdown_it.token import Token
 from textual.app import ComposeResult
 from PIL import Image as PILImage
-from textual.events import Click, Resize
+from textual.events import Resize
 from textual.widget import Widget
 from textual.widgets._markdown import MarkdownBlock
 from textual.widgets._markdown import MarkdownParagraph as TextualMarkdownParagraph
@@ -73,7 +72,7 @@ def _standalone_images(token: Token, base: Path | None) -> list[tuple[Path, str]
 
 
 class DocumentImage(Widget):
-    """An image in the document; click it to open the file in the system viewer.
+    """An image in the document, drawn in the terminal.
 
     A wrapper rather than a subclass: textual-image picks its widget class by
     terminal at import time, and those classes can't be subclassed generically.
@@ -84,7 +83,6 @@ class DocumentImage(Widget):
     DocumentImage {
         width: 1fr;
         height: auto;
-        pointer: pointer;
 
         & > Image {
             height: auto;
@@ -106,7 +104,7 @@ class DocumentImage(Widget):
         """
         super().__init__(classes="-centre" if centre else "")
         self.path = path
-        self.tooltip = f"{alt}\n\nClick to open" if alt else "Click to open"
+        self.tooltip = alt or None
         with PILImage.open(path) as image:  # reads the header only
             self._pixel_width = min(image.width, width) if width else image.width
 
@@ -120,10 +118,6 @@ class DocumentImage(Widget):
         natural = max(1, round(self._pixel_width / get_cell_size().width))
         image = self.query_one(TerminalImage)
         image.styles.width = min(natural, self.size.width) if self.size.width else natural
-
-    def on_click(self, event: Click) -> None:
-        event.stop()
-        open_url(self.path.as_uri())
 
 
 class MarkdownParagraph(TextualMarkdownParagraph):

@@ -141,11 +141,7 @@ async def session_history() -> None:
 
 async def images() -> None:
     """Standalone local images are drawn; everything else stays a clickable placeholder."""
-    import frod.images
-
     samples = Path(__file__).resolve().parent.parent / "samples"
-    opened: list[str] = []
-    frod.images.open_url = opened.append  # type: ignore[assignment]
     app = MarkdownViewer(cli_args=Namespace(file=[str(samples / "images.md")]))
     async with app.run_test(size=(120, 60)) as pilot:
         await pilot.pause(2)
@@ -170,7 +166,7 @@ async def images() -> None:
         await pilot.pause(0.3)
         await pilot.click(drawn[0])
         await pilot.pause(0.3)
-        check("click opens the file", opened == [(samples / "images/gradient.png").as_uri()], repr(opened))
+        check("clicking an image opens nothing", not hasattr(drawn[0], "on_click"))
 
     # The same image paths mean nothing for a document that isn't on disk.
     app = MarkdownViewer(cli_args=Namespace(file=[]))

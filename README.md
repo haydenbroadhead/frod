@@ -25,7 +25,7 @@ and a table of contents.
 - **Images in the page**: an image on a line of its own, or an HTML `<img>` tag (a README
   logo, with its `width` and centring), is drawn in the document — sharp
   where the terminal supports Kitty graphics or Sixel, in coloured blocks where it doesn't —
-  and a click opens it in your image viewer. `frod/images.py`.
+  and stays put when clicked. `frod/images.py`.
 - **Its own state**: config in `~/.config/frod/`, bookmarks and history in `~/.local/share/frod/`.
   Frogmouth's `textualize/frogmouth` directories are never read or written.
 
