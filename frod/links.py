@@ -8,6 +8,7 @@ page it sits on; `describe` turns that into the hover tooltip; and
 from __future__ import annotations
 
 from ast import literal_eval
+from os.path import normpath
 from pathlib import Path
 
 from httpx import URL
@@ -61,6 +62,8 @@ def describe(target: Target, href: str) -> str:
     """
     if isinstance(target, Anchor):
         return f"§ #{target}"
+    if isinstance(target, Path):
+        target = Path(normpath(target))  # a relative link leaves `notes/../guides` in the path
     if isinstance(target, (URL, Path)):
         icon = "📄" if maybe_markdown(target) else "🌐" if isinstance(target, URL) else "📎"
         return f"{icon} {target}"

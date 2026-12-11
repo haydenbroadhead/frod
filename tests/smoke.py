@@ -118,10 +118,11 @@ async def link_tooltips() -> None:
 
     docs = Path(tempfile.mkdtemp())
     (docs / "first.md").write_text(
-        "# First\n\n[local](second.md)\n\n[web](https://example.com/)\n\n"
+        "# First\n\n[local](sub/../second.md)\n\n[web](https://example.com/)\n\n"
         "[section](#first)\n\n[gone](missing.md)\n\nplain text\n"
     )
     (docs / "second.md").write_text("# Second\n")
+    (docs / "sub").mkdir()
     app = MarkdownViewer(cli_args=Namespace(file=[str(docs / "first.md")]))
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.pause(1)
@@ -133,7 +134,7 @@ async def link_tooltips() -> None:
             for step in (x + 1, x):
                 await pilot.hover(paragraphs[index], offset=(step, 0))
                 await pilot.pause(0.05)
-            return str(tip.render()) if tip.display else None
+            return str(tip.render().split()[1])[2:-2] if tip.display else None
 
         local = await tip_over(0)
         check("hover: local markdown", local == f"📄 {docs / 'second.md'}", repr(local))
@@ -141,7 +142,12 @@ async def link_tooltips() -> None:
         await pilot.hover(paragraphs[0], offset=(3, 0))
         await pilot.pause(0.05)
         check("hover: still shown moving along the link", tip.display)
-        check("hover: outlined", tip.styles.border_top[0] == "solid", repr(tip.styles.border_top))
+        lines = tip.render().split()
+        frame = [line.plain for line in lines]
+        check("hover: framed on the edge", frame[0][0] + frame[0][-1] + frame[2][0] + frame[2][-1] == "🭽🭾🭼🭿"
+              and set(frame[0][1:-1]) == {"▔"} and set(frame[2][1:-1]) == {"▁"}
+              and frame[1][0] + frame[1][-1] == "▏▕" and len({line.cell_len for line in lines}) == 1, repr(frame))
+        check("hover: one line", tip.region.height == 3, repr(tip.region))
         web = await tip_over(1)
         check("hover: web link", web == "🌐 https://example.com/", repr(web))
         section = await tip_over(2)

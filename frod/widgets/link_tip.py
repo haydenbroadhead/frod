@@ -4,17 +4,30 @@ Textual's own tooltip hides on every mouse move and comes back only after the
 next, which makes a no-delay tooltip blink and can leave it hidden when the mouse
 stops. This one is shown and hidden by the viewer directly, follows the mouse
 along the link, and waits `link_tooltip_delay` seconds (from the config) first.
+
+It draws its own frame, with one-eighth lines on the outermost edge of its coloured
+box (`▔ ▁ ▏ ▕`) and the one-eighth corner blocks (`🭽 🭾 🭼 🭿`) joining them. A cell is
+about twice as tall as it is wide, so the sides come out about half as thick as the
+top and bottom; every other way of drawing it in text cells was worse. Quarter-width
+sides match the thickness but step down at the corners, and lines drawn in the rows
+outside the box blank the document text across the tooltip's width.
+
+Textual's own borders can't do this: `solid` runs its lines through the middle of
+the outer cells, and hkey/vkey fill the corners with the top and bottom lines,
+leaving the sides short of them.
 """
 
 from __future__ import annotations
 
+from rich.cells import cell_len
+from rich.text import Text
 from textual.timer import Timer
-from textual.widgets import Static
+from textual.widget import Widget
 
 from ..data import load_config
 
 
-class LinkTip(Static):
+class LinkTip(Widget):
     """A tooltip for links: shown and hidden on request, never by itself."""
 
     DEFAULT_CSS = """
@@ -24,22 +37,44 @@ class LinkTip(Static):
         display: none;
         width: auto;
         height: auto;
-        max-width: 60;
         margin: 1 0;
-        padding: 0 1;
         offset-x: -50%;
         background: $panel;
-        border: solid $accent;
+
+        & > .link-tip--frame {
+            color: $accent;
+        }
     }
     """
 
+    COMPONENT_CLASSES = {"link-tip--frame"}
+
     def __init__(self) -> None:
-        super().__init__(markup=False)
+        super().__init__()
+        self._text = ""
         self._pending: Timer | None = None
+
+    def render(self) -> Text:
+        # Cut a long target to fit the screen, frame and a space either side included.
+        room = max(self.screen.size.width - 4, 1)
+        text = Text(self._text, no_wrap=True)
+        if cell_len(self._text) > room:
+            text.truncate(room, overflow="ellipsis")
+        width = text.cell_len
+        frame = self.get_component_rich_style("link-tip--frame")
+        return Text("\n").join(
+            [
+                Text("🭽" + "▔" * (width + 2) + "🭾", frame),
+                Text.assemble(("▏", frame), " ", text, " ", ("▕", frame)),
+                Text("🭼" + "▁" * (width + 2) + "🭿", frame),
+            ]
+        )
 
     def show(self, text: str) -> None:
         """Show `text` at the mouse, at once if already showing, else after the configured delay."""
-        self.update(text)
+        if text != self._text:
+            self._text = text
+            self.refresh(layout=True)
         if self.display:
             self.absolute_offset = self.app.mouse_position
             return
