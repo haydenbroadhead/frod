@@ -13,6 +13,7 @@ from textual.widgets import Markdown as TextualMarkdown
 from textual.widgets._markdown import MarkdownH3 as TextualMarkdownH3
 
 from .images import MarkdownParagraph, html_images
+from .tasks import MarkdownBulletList
 
 # Textual 0.4x's built-in palette, which Frogmouth was designed against. Textual
 # 1.0 replaced it with `textual-dark`, which swaps primary and accent among
@@ -178,6 +179,7 @@ class Markdown(TextualMarkdown):
         **TextualMarkdown.BLOCKS,
         "h3": MarkdownH3,
         "paragraph_open": MarkdownParagraph,
+        "bullet_list_open": MarkdownBulletList,
     }
 
     def __init__(self, *args, **kwargs) -> None:
@@ -188,19 +190,28 @@ class Markdown(TextualMarkdown):
         super().__init__(*args, **kwargs)
         self.base: Path | None = None
         """The directory of the document on disk, which image paths are relative to."""
+        self.path: Path | None = None
+        """The document's file, while one from disk is shown: ticking a task writes to it."""
 
     def unhandled_token(self, token):
         """HTML blocks with local `<img>` tags are drawn; the rest of HTML is still skipped."""
         return html_images(self, token)
 
+    def update(self, markdown: str):
+        """Show some Markdown that isn't from disk, unless load() says otherwise."""
+        self.path = None
+        return super().update(markdown)
+
     async def load(self, path: Path) -> None:
         """Load a document from disk, so its images can be found next to it."""
-        self.base = Path(str(path).split("#", 1)[0]).expanduser().resolve().parent
+        file = Path(str(path).split("#", 1)[0]).expanduser().resolve()
+        self.base = file.parent
         try:
             await super().load(path)
         finally:
             # A later update() (a remote page, the welcome text) has no directory.
             self.base = None
+        self.path = file
 
 
 APP_CSS = """

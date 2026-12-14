@@ -24,6 +24,7 @@ from ..dialogs import ErrorDialog
 from ..utility.advertising import APPLICATION_TITLE, FORKED_FROM, USER_AGENT
 from ..links import describe, href_at, resolve
 from ..look import Markdown
+from ..tasks import tasks_plugin
 from .link_tip import LinkTip
 
 PLACEHOLDER = f"""\
@@ -174,9 +175,9 @@ class Viewer(VerticalScroll, can_focus=True, can_focus_children=True):
         """Compose the markdown viewer."""
         yield Markdown(
             PLACEHOLDER,
-            parser_factory=lambda: MarkdownIt("gfm-like").use(
-                front_matter.front_matter_plugin
-            ),
+            parser_factory=lambda: MarkdownIt("gfm-like")
+            .use(front_matter.front_matter_plugin)
+            .use(tasks_plugin),
         )
 
     @property

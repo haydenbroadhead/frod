@@ -237,9 +237,52 @@ async def images() -> None:
         check("no images without a directory", not app.screen.query("DocumentImage"))
 
 
+async def tasks() -> None:
+    """Clicking a task's box ticks it in the file; a document not on disk is left alone."""
+    docs = Path(tempfile.mkdtemp())
+    todo = docs / "todo.md"
+    original = "# To do\r\n\r\n- [ ] milk\r\n- [x] eggs\r\n  - [ ] nested\r\n- plain\r\n\r\n1. [ ] numbered\r\n"
+    todo.write_bytes(original.encode())
+    app = MarkdownViewer(cli_args=Namespace(file=[str(todo)]))
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause(1)
+        boxes = list(app.screen.query("TaskBox"))
+        check("task boxes drawn", [b.symbol for b in boxes] == ["[ ] ", "[✓] ", "[ ] "],
+              repr([b.symbol for b in boxes]))
+        text = " ".join(p._content.plain for p in app.screen.query("MarkdownParagraph"))
+        check("markers taken off tasks", "[ ] milk" not in text and "milk" in text, text)
+        check("numbered marker kept", "[ ] numbered" in text, text)
+        await pilot.click(boxes[0])
+        await pilot.click(boxes[2])
+        await pilot.pause(0.3)
+        ticked = todo.read_bytes().decode()
+        expected = original.replace("- [ ] milk", "- [x] milk").replace("- [ ] nested", "- [x] nested")
+        check("ticking writes the file", ticked == expected, repr(ticked))
+        await pilot.click(boxes[0])
+        await pilot.pause(0.3)
+        check("clearing writes the file", todo.read_bytes().decode()
+              == expected.replace("- [x] milk", "- [ ] milk"), repr(todo.read_bytes()))
+        check("box follows the file", boxes[0].symbol == "[ ] " and boxes[2].symbol == "[✓] ")
+
+        # An edit made elsewhere since the page was drawn is never overwritten.
+        todo.write_text("- [ ] something else\n")
+        await pilot.click(boxes[1])
+        await pilot.pause(0.3)
+        check("stale page leaves file alone", todo.read_text() == "- [ ] something else\n")
+
+        # Text shown with update() has no file to write to.
+        markdown = app.screen.query_one("Viewer Markdown")
+        await markdown.update("- [ ] remote task\n")
+        await pilot.pause(0.5)
+        await pilot.click(app.screen.query_one("TaskBox"))
+        await pilot.pause(0.3)
+        check("no file, no tick", app.screen.query_one("TaskBox").symbol == "[ ] ")
+
+
 asyncio.run(main())
 asyncio.run(links())
 asyncio.run(images())
 asyncio.run(link_tooltips())
 asyncio.run(session_history())
+asyncio.run(tasks())
 sys.exit(1 if FAILED else 0)

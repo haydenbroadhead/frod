@@ -6,6 +6,7 @@ A folder of linked documents for trying Frod by hand. Start here with `frod samp
 
 - [Styles](styles.md): every heading level, lists, a table, code, a quote
 - [Images](images.md): drawn in the page, and the cases that stay placeholders
+- [A to-do list](todo.md): boxes that tick, saved back to the file
 - [A guide in a subfolder](guides/setup.md)
 - [Notes, one level down](notes/ideas.md), which links back up here
 - [A file name with a space](notes/meeting%20notes.md)

@@ -31,6 +31,10 @@ and a table of contents.
   § a section of this page, ⚠ a link Frod can't follow. It shows at once; set
   `link_tooltip_delay` (seconds) in `~/.config/frod/configuration.json` to wait first.
   `frod/links.py`, `frod/widgets/link_tip.py`.
+- **To-do lists you can tick**: a `- [ ]` or `- [x]` bullet shows a box; clicking it ticks
+  or clears the task and saves that to the file. Only a file on disk is written, and never
+  one that has changed since it was opened (<kbd>ctrl</kbd>+<kbd>r</kbd> reloads). Numbered
+  items keep their marker as text. `frod/tasks.py`.
 - **Its own state**: config in `~/.config/frod/`, bookmarks and history in `~/.local/share/frod/`.
   Frogmouth's `textualize/frogmouth` directories are never read or written.
 
