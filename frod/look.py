@@ -13,7 +13,7 @@ from textual.widgets import Markdown as TextualMarkdown
 from textual.widgets._markdown import MarkdownH3 as TextualMarkdownH3
 
 from .images import MarkdownParagraph, html_images
-from .tasks import MarkdownBulletList
+from .tasks import MarkdownBulletList, MarkdownOrderedList
 
 # Textual 0.4x's built-in palette, which Frogmouth was designed against. Textual
 # 1.0 replaced it with `textual-dark`, which swaps primary and accent among
@@ -180,6 +180,7 @@ class Markdown(TextualMarkdown):
         "h3": MarkdownH3,
         "paragraph_open": MarkdownParagraph,
         "bullet_list_open": MarkdownBulletList,
+        "ordered_list_open": MarkdownOrderedList,
     }
 
     def __init__(self, *args, **kwargs) -> None:

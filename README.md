@@ -33,8 +33,8 @@ and a table of contents.
   `frod/links.py`, `frod/widgets/link_tip.py`.
 - **To-do lists you can tick**: a `- [ ]` or `- [x]` bullet shows a box; clicking it ticks
   or clears the task and saves that to the file. Only a file on disk is written, and never
-  one that has changed since it was opened (<kbd>ctrl</kbd>+<kbd>r</kbd> reloads). Numbered
-  items keep their marker as text. `frod/tasks.py`.
+  one that has changed since it was opened (<kbd>ctrl</kbd>+<kbd>r</kbd> reloads). In a
+  numbered list the box follows the number. `frod/tasks.py`.
 - **Its own state**: config in `~/.config/frod/`, bookmarks and history in `~/.local/share/frod/`.
   Frogmouth's `textualize/frogmouth` directories are never read or written.
 

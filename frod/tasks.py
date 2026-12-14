@@ -1,8 +1,9 @@
 """Task lists: `- [ ]` and `- [x]` items drawn as boxes you can tick.
 
 markdown-it's `gfm-like` preset leaves the marker in the text. A core rule here
-takes it off bullet items and records the state on the item's token; the bullet
-list then draws a box where the bullet would be. Clicking the box flips the
+takes it off list items and records the state on the item's token; a bullet
+list then draws a box where the bullet would be, a numbered list a box after
+the number. Clicking the box flips the
 marker in the file on disk, so the tick is still there on the next open.
 
 This module imports only from Textual and markdown-it, so any part of Frod can
@@ -20,14 +21,18 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.events import Click
 from textual.widgets import Markdown
-from textual.widgets._markdown import MarkdownBullet, MarkdownListItem
+from textual.widgets._markdown import MarkdownBlock, MarkdownBullet, MarkdownListItem
 from textual.widgets._markdown import MarkdownBulletList as TextualMarkdownBulletList
+from textual.widgets._markdown import MarkdownOrderedList as TextualMarkdownOrderedList
 
 # The marker at the start of an item's text: GitHub wants whitespace after it.
 _MARKER = re.compile(r"\[([ xX])\][ \t]+")
 
-# The same marker on the item's line in the source, after any quote prefixes.
-_SOURCE_MARKER = re.compile(r"^([ \t]*(?:>[ \t]*)*[-*+][ \t]+\[)([ xX])(\])")
+# The same marker on the item's line in the source, after any quote prefixes and
+# the bullet or number.
+_SOURCE_MARKER = re.compile(
+    r"^([ \t]*(?:>[ \t]*)*(?:[-*+]|\d{1,9}[.)])[ \t]+\[)([ xX])(\])"
+)
 
 # One box for both states, in plain text glyphs: a terminal font may draw ☐ small
 # and ☑ as a coloured emoji. ✓ has no emoji form.
@@ -35,7 +40,7 @@ _BOXES = {False: "[ ] ", True: "[✓] "}
 
 
 def tasks_plugin(md: MarkdownIt) -> None:
-    """Mark bullet items that start with `[ ]` or `[x]` as tasks.
+    """Mark list items that start with `[ ]` or `[x]` as tasks.
 
     The item's `list_item_open` token gets `meta["task"]`, True when ticked, and
     the marker is taken off the item's text.
@@ -47,7 +52,6 @@ def tasks_plugin(md: MarkdownIt) -> None:
             item, paragraph, inline = tokens[index - 2 : index + 1]
             if not (
                 item.type == "list_item_open"
-                and item.markup in ("-", "*", "+")
                 and paragraph.type == "paragraph_open"
                 and inline.type == "inline"
                 and inline.children
@@ -139,6 +143,14 @@ class TaskBox(MarkdownBullet):
         self.symbol = _BOXES[self.done]
 
 
+def _task_box(item: MarkdownBlock) -> TaskBox | None:
+    """The box for a list item the plugin marked as a task, or None for any other."""
+    done = item._token.meta.get("task")
+    if done is None or item._token.map is None:
+        return None
+    return TaskBox(item._token.map[0], done)
+
+
 class MarkdownBulletList(TextualMarkdownBulletList):
     """A bullet list whose task items have a box to tick in place of the bullet."""
 
@@ -146,11 +158,34 @@ class MarkdownBulletList(TextualMarkdownBulletList):
         # Textual's own compose, with a TaskBox for items the plugin marked.
         for block in self._blocks:
             if isinstance(block, MarkdownListItem):
-                done = block._token.meta.get("task")
-                if done is None or block._token.map is None:
+                bullet = _task_box(block)
+                if bullet is None:
                     bullet = MarkdownBullet()
                     bullet.symbol = block.bullet
-                else:
-                    bullet = TaskBox(block._token.map[0], done)
                 yield Horizontal(bullet, Vertical(*block._blocks))
+        self._blocks.clear()
+
+
+class MarkdownOrderedList(TextualMarkdownOrderedList):
+    """A numbered list whose task items have a box to tick after the number."""
+
+    def compose(self) -> ComposeResult:
+        # Textual's own compose, with a TaskBox after the number of a marked item.
+        suffix = ". "
+        start = 1
+        if self._blocks and isinstance(self._blocks[0], MarkdownListItem):
+            try:
+                start = int(self._blocks[0].bullet)
+            except ValueError:
+                pass
+        width = max(
+            (len(f"{number}{suffix}") for number, _ in enumerate(self._blocks, start)),
+            default=0,
+        )
+        for number, block in enumerate(self._blocks, start):
+            if isinstance(block, MarkdownListItem):
+                bullet = MarkdownBullet()
+                bullet.symbol = f"{number}{suffix}".rjust(width + 1)
+                box = _task_box(block)
+                yield Horizontal(bullet, *([box] if box else []), Vertical(*block._blocks))
         self._blocks.clear()

@@ -13,4 +13,6 @@ Click a box to tick it: the change is saved to this file.
 
 > - [ ] A task in a quote
 
-1. [ ] Numbered items keep their marker as text
+1. [ ] Numbered tasks have a box after the number
+2. [x] Like this one
+3. A numbered item that is not a task

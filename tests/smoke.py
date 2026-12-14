@@ -241,22 +241,27 @@ async def tasks() -> None:
     """Clicking a task's box ticks it in the file; a document not on disk is left alone."""
     docs = Path(tempfile.mkdtemp())
     todo = docs / "todo.md"
-    original = "# To do\r\n\r\n- [ ] milk\r\n- [x] eggs\r\n  - [ ] nested\r\n- plain\r\n\r\n1. [ ] numbered\r\n"
+    original = "# To do\r\n\r\n- [ ] milk\r\n- [x] eggs\r\n  - [ ] nested\r\n- plain\r\n\r\n1. [ ] numbered\r\n2. not a task\r\n"
     todo.write_bytes(original.encode())
     app = MarkdownViewer(cli_args=Namespace(file=[str(todo)]))
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.pause(1)
         boxes = list(app.screen.query("TaskBox"))
-        check("task boxes drawn", [b.symbol for b in boxes] == ["[ ] ", "[✓] ", "[ ] "],
+        check("task boxes drawn", [b.symbol for b in boxes] == ["[ ] ", "[✓] ", "[ ] ", "[ ] "],
               repr([b.symbol for b in boxes]))
         text = " ".join(p._content.plain for p in app.screen.query("MarkdownParagraph"))
         check("markers taken off tasks", "[ ] milk" not in text and "milk" in text, text)
-        check("numbered marker kept", "[ ] numbered" in text, text)
+        check("numbered marker taken off", "[ ]" not in text and "numbered" in text, text)
+        number = boxes[3].parent.children[0]
+        check("number before the box", number.symbol.strip() == "1." and number.region.right <= boxes[3].region.x,
+              f"{number.symbol!r} {number.region} {boxes[3].region}")
         await pilot.click(boxes[0])
         await pilot.click(boxes[2])
+        await pilot.click(boxes[3])
         await pilot.pause(0.3)
         ticked = todo.read_bytes().decode()
-        expected = original.replace("- [ ] milk", "- [x] milk").replace("- [ ] nested", "- [x] nested")
+        expected = original.replace("- [ ] milk", "- [x] milk").replace("- [ ] nested", "- [x] nested").replace(
+            "1. [ ] numbered", "1. [x] numbered")
         check("ticking writes the file", ticked == expected, repr(ticked))
         await pilot.click(boxes[0])
         await pilot.pause(0.3)
