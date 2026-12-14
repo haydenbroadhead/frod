@@ -29,6 +29,8 @@ Forked from [Frogmouth](https://github.com/Textualize/frogmouth) 0.9.2 plus its 
 
 ### Fixed
 
+- Opening a file, or reopening the last one, no longer flashes the welcome page first.
+  The welcome shows only when there is nothing to open.
 - A link to another local Markdown file no longer also opens in the browser.
 - `F10` switches between dark and light again.
 

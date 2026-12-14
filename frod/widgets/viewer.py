@@ -27,7 +27,7 @@ from ..look import Markdown
 from ..tasks import tasks_plugin
 from .link_tip import LinkTip
 
-PLACEHOLDER = f"""\
+WELCOME = f"""\
 # {APPLICATION_TITLE} {__version__}
 
 Welcome to {APPLICATION_TITLE}, {FORKED_FROM}!
@@ -173,8 +173,10 @@ class Viewer(VerticalScroll, can_focus=True, can_focus_children=True):
 
     def compose(self) -> ComposeResult:
         """Compose the markdown viewer."""
+        # Empty until there's something to show: a file opened at startup would
+        # otherwise flash the welcome text up first.
         yield Markdown(
-            PLACEHOLDER,
+            "",
             parser_factory=lambda: MarkdownIt("gfm-like")
             .use(front_matter.front_matter_plugin)
             .use(tasks_plugin),

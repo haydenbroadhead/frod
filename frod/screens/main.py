@@ -38,6 +38,7 @@ from ..utility.advertising import (
 )
 from ..widgets import Footer, LinkTip, Navigation, Omnibox, Viewer
 from ..widgets.navigation_panes import Bookmarks, History, LocalFiles
+from ..widgets.viewer import WELCOME
 
 
 class Main(Screen[None]):  # pylint:disable=too-many-public-methods
@@ -175,6 +176,9 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
             # at that.
             (omnibox := self.query_one(Omnibox)).value = self._initial_location
             await omnibox.action_submit()
+        else:
+            # Nothing to open: say hello instead of showing an empty page.
+            self.query_one(Viewer).show(WELCOME)
 
     def on_navigation_hidden(self) -> None:
         """React to the navigation sidebar being hidden."""

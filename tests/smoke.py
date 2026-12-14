@@ -284,10 +284,40 @@ async def tasks() -> None:
         check("no file, no tick", app.screen.query_one("TaskBox").symbol == "[ ] ")
 
 
+async def startup() -> None:
+    """A file given at startup is the first thing shown; with nothing to open, a welcome."""
+    from frod.look import Markdown
+
+    shown: list[str] = []
+    update = Markdown.update
+
+    def spy(self, markdown: str):
+        shown.append(markdown)
+        return update(self, markdown)
+
+    Markdown.update = spy
+    try:
+        app = MarkdownViewer(cli_args=Namespace(file=[str(README)]))
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause(1)
+        check("no welcome flash before a file",
+              [m[:20] for m in shown if m] == [README.read_text()[:20]], repr([m[:20] for m in shown]))
+        shown.clear()
+        from frod.data import save_history
+        save_history([])
+        app = MarkdownViewer(cli_args=Namespace(file=[]))
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause(1)
+        check("welcome with nothing to open", any("Welcome to" in m for m in shown), repr(shown))
+    finally:
+        Markdown.update = update
+
+
 asyncio.run(main())
 asyncio.run(links())
 asyncio.run(images())
 asyncio.run(link_tooltips())
 asyncio.run(session_history())
 asyncio.run(tasks())
+asyncio.run(startup())
 sys.exit(1 if FAILED else 0)
