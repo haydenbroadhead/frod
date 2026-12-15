@@ -10,17 +10,24 @@ from textual.widgets import Button
 from typing_extensions import Final
 
 from .. import __version__
-from ..utility.advertising import APPLICATION_TITLE, FORKED_FROM
+from ..utility.advertising import (
+    APPLICATION_TITLE,
+    FORKED_FROM,
+    REPOSITORY_URL,
+    TEXTUAL_URL,
+)
 from ..look import Markdown
 
 HELP: Final[
     str
 ] = f"""\
-# {APPLICATION_TITLE} v{__version__} Help
+# Help
 
-Welcome to {APPLICATION_TITLE} Help!
+## About
 
-{APPLICATION_TITLE} is {FORKED_FROM}, built with [Textual](https://github.com/Textualize/textual).
+**{APPLICATION_TITLE} v{__version__}** is {FORKED_FROM}, built with [Textual]({TEXTUAL_URL}).
+
+[{REPOSITORY_URL}]({REPOSITORY_URL})
 
 
 ## Navigation keys
@@ -31,7 +38,7 @@ Welcome to {APPLICATION_TITLE} Help!
 | `Escape` | Return to address bar / clear address bar / quit |
 | `Ctrl+n` | Show/hide the navigation |
 | `Ctrl+b` | Show the bookmarks |
-| `Ctrl+l` | Show the local file browser |
+| `Ctrl+l` | Show the Files tab |
 | `Ctrl+t` | Show the table of contents |
 | `Ctrl+y` | Show the history |
 | `Ctrl+left` | Go backward in history |
@@ -45,7 +52,6 @@ Welcome to {APPLICATION_TITLE} Help!
 | `Ctrl+r` | Reload the current document |
 | `Ctrl+q` | Quit the application |
 | `F1` | This help |
-| `F2` | Details about {APPLICATION_TITLE} |
 | `F10` | Toggle dark/light theme |
 
 ## Commands
@@ -54,19 +60,18 @@ Press `/` or click the address bar, then enter any of the following commands:
 
 | Command | Aliases | Arguments | Command |
 | -- | -- | -- | -- |
-| `about` | `a` | | Show details about the application |
 | `bookmarks` | `b`, `bm` | | Show the bookmarks list |
 | `bitbucket` | `bb` | `<repo-info>` | View a file on BitBucket (see below) |
 | `codeberg` | `cb` | `<repo-info>` | View a file on Codeberg (see below) |
 | `changelog` | `cl` | | View the Frod ChangeLog |
-| `chdir` | `cd` | `<dir>` | Switch the local file browser to a new directory |
+| `chdir` | `cd` | `<dir>` | Switch the Files tab to a new directory |
 | `contents` | `c`, `toc` | | Show the table of contents for the document |
 | `discord` | | | Visit the Textualize Discord server |
+| `files` | `f`, `local`, `l` | | Show the Files tab |
 | `github` | `gh` | `<repo-info>` | View a file on GitHub (see below) |
 | `gitlab` | `gl` | `<repo-info>` | View a file on GitLab (see below) |
-| `help` | `?` | | Show this document |
+| `help` | `?`, `about`, `a` | | Show this document |
 | `history` | `h` | | Show the history |
-| `local` | `l` | | Show the local file browser |
 | `quit` | `q` | | Quit the viewer |
 
 ## Git forge quick view

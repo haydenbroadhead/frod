@@ -15,7 +15,7 @@ from .navigation_pane import NavigationPane
 
 
 def starting_folder(initial_location: str | None) -> Path:
-    """The folder the Local tab starts in, for what Frod was launched with.
+    """The folder the Files tab starts in, for what Frod was launched with.
 
     Args:
         initial_location: The location given on the command line, if any.
@@ -94,7 +94,7 @@ class LocalFiles(NavigationPane):
         Args:
             root: The folder to show first.
         """
-        super().__init__("Local")
+        super().__init__("Files")
         self._root = root
 
     def compose(self) -> ComposeResult:

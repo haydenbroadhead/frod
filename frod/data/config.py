@@ -22,8 +22,8 @@ class Config:
     markdown_extensions: list[str] = field(default_factory=lambda: [".md", ".markdown"])
     """What Markdown extensions will we look for?"""
 
-    navigation_left: bool = True
-    """Should navigation be docked to the left side of the screen?"""
+    navigation_width: int = 44
+    """Width of the navigation panel, in cells; dragging its edge changes it."""
 
     link_tooltip_delay: float = 0.0
     """Seconds the mouse has to stay on a link before the tooltip saying where it goes shows."""
@@ -79,8 +79,8 @@ def load_config() -> Config:
         loaded from storage when necessary.
     """
     source_file = config_file()
-    return (
-        Config(**loads(source_file.read_text()))
-        if source_file.exists()
-        else save_config(Config())
-    )
+    if not source_file.exists():
+        return save_config(Config())
+    # Settings Frod no longer has (an old `navigation_left`, say) are ignored.
+    known = {name for name in Config.__dataclass_fields__}
+    return Config(**{k: v for k, v in loads(source_file.read_text()).items() if k in known})

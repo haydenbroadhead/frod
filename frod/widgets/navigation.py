@@ -6,9 +6,11 @@ from pathlib import Path
 
 from textual.app import ComposeResult
 from textual.binding import Binding
+from textual import events
 from textual.containers import Vertical
 from textual.message import Message
 from textual.reactive import var
+from textual.widget import Widget
 from textual.widgets import TabbedContent, Tabs
 from typing_extensions import Self
 
@@ -18,6 +20,64 @@ from .navigation_panes.history import History
 from .navigation_panes.local_files import LocalFiles
 from .navigation_panes.navigation_pane import NavigationPane
 from .navigation_panes.table_of_contents import TableOfContents
+
+
+class NavigationEdge(Widget):
+    """The navigation panel's inner edge: drag it to make the panel wider or narrower."""
+
+    DEFAULT_CSS = """
+    NavigationEdge {
+        dock: right;
+        width: 1;
+        height: 100%;
+        background: $panel;
+        pointer: ew-resize;
+    }
+
+    NavigationEdge:hover, NavigationEdge.-dragging {
+        background: $accent;
+    }
+    """
+
+    ALLOW_SELECT = False
+
+    MIN_WIDTH = 20
+    """The narrowest the panel can be dragged."""
+
+    MIN_VIEWER = 20
+    """The narrowest the document beside it can be left."""
+
+    def render(self) -> str:
+        """Draw nothing: a bare Widget would print its own class name."""
+        return ""
+
+    def on_mouse_down(self, event: events.MouseDown) -> None:
+        """Start dragging."""
+        event.stop()
+        self.capture_mouse()
+        self.add_class("-dragging")
+
+    def on_mouse_move(self, event: events.MouseMove) -> None:
+        """Follow the pointer with the panel's edge."""
+        if not self.has_class("-dragging") or (panel := self.parent) is None:
+            return
+        panel.styles.width = self.clamp(event.screen_x - panel.region.x + 1)
+
+    def clamp(self, width: int) -> int:
+        """Keep a panel width between the narrowest allowed and what leaves the document room."""
+        widest = max(self.MIN_WIDTH, self.screen.size.width - self.MIN_VIEWER)
+        return min(max(width, self.MIN_WIDTH), widest)
+
+    def on_mouse_up(self, event: events.MouseUp) -> None:
+        """Stop dragging and remember the width."""
+        if not self.has_class("-dragging") or (panel := self.parent) is None:
+            return
+        event.stop()
+        self.release_mouse()
+        self.remove_class("-dragging")
+        config = load_config()
+        config.navigation_width = panel.outer_size.width
+        save_config(config)
 
 
 class Navigation(Vertical, can_focus=False, can_focus_children=True):
@@ -45,17 +105,14 @@ class Navigation(Vertical, can_focus=False, can_focus_children=True):
     """
 
     BINDINGS = [
-        Binding("comma,a,ctrl+left,shift+left,h", "previous_tab", "", show=False),
-        Binding("full_stop,d,ctrl+right,shift+right,l", "next_tab", "", show=False),
-        Binding("\\", "toggle_dock", "Dock left/right"),
+        # Not ctrl+left/right: those are Back and Forward everywhere.
+        Binding("comma,a,shift+left,h", "previous_tab", "", show=False),
+        Binding("full_stop,d,shift+right,l", "next_tab", "", show=False),
     ]
     """Bindings local to the navigation pane."""
 
     popped_out: var[bool] = var(False)
     """Is the navigation popped out?"""
-
-    docked_left: var[bool] = var(True)
-    """Should navigation be docked to the left side of the screen?"""
 
     def __init__(self, local_root: Path) -> None:
         """Initialise the navigation panel.
@@ -74,6 +131,7 @@ class Navigation(Vertical, can_focus=False, can_focus_children=True):
         self._local_files = LocalFiles(self._local_root)
         self._bookmarks = Bookmarks()
         self._history = History()
+        yield NavigationEdge()
         with TabbedContent() as tabs:
             self._tabs = tabs
             yield self._contents
@@ -83,7 +141,8 @@ class Navigation(Vertical, can_focus=False, can_focus_children=True):
 
     def on_mount(self) -> None:
         """Configure navigation once the DOM is set up."""
-        self.docked_left = load_config().navigation_left
+        # A width saved on a wider terminal (or edited by hand) must still leave the document room.
+        self.styles.width = self.query_one(NavigationEdge).clamp(load_config().navigation_width)
 
     class Hidden(Message):
         """Message sent when the navigation is hidden."""
@@ -97,10 +156,6 @@ class Navigation(Vertical, can_focus=False, can_focus_children=True):
     def toggle(self) -> None:
         """Toggle the popped/unpopped state."""
         self.popped_out = not self.popped_out
-
-    def watch_docked_left(self) -> None:
-        """Watch for changes to the left-docking status."""
-        self.styles.dock = "left" if self.docked_left else "right"
 
     @property
     def table_of_contents(self) -> TableOfContents:
@@ -189,13 +244,6 @@ class Navigation(Vertical, can_focus=False, can_focus_children=True):
         """Switch to the next tab in the navigation pane."""
         self.query_one(Tabs).action_next_tab()
         self.focus_tab()
-
-    def action_toggle_dock(self) -> None:
-        """Toggle the dock side for the navigation."""
-        config = load_config()
-        config.navigation_left = not config.navigation_left
-        save_config(config)
-        self.docked_left = config.navigation_left
 
     def focus_tab(self) -> None:
         """Focus the currently active tab."""

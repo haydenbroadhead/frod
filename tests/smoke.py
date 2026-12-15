@@ -34,7 +34,7 @@ async def main() -> None:
 
         # Each navigation pane and dialog must open and close without an exception.
         for key in ["ctrl+n", "ctrl+t", "ctrl+b", "ctrl+y", "ctrl+l", "ctrl+n",
-                    "f1", "escape", "f2", "escape", "f3", "escape"]:
+                    "f1", "escape", "f3", "escape"]:
             await pilot.press(key)
             await pilot.pause(0.3)
         check("panes and dialogs", type(app.screen).__name__ == "Main", type(app.screen).__name__)
@@ -314,7 +314,7 @@ async def startup() -> None:
 
 
 async def local_root() -> None:
-    """The Local tab starts at the git top level, else the file's folder, else the launch folder."""
+    """The Files tab starts at the git top level, else the file's folder, else the launch folder."""
     from frod.widgets.navigation_panes.local_files import starting_folder
 
     repo = Path(tempfile.mkdtemp()).resolve()
@@ -342,7 +342,64 @@ async def local_root() -> None:
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.pause(0.5)
         tree = app.screen.query_one("FilteredDirectoryTree")
-        check("root: Local tab shows it", Path(tree.path) == repo, str(tree.path))
+        check("root: Files tab shows it", Path(tree.path) == repo, str(tree.path))
+        labels = [str(tab.label) for tab in app.screen.query("Tab")]
+        check("files: tab is called Files", "Files" in labels and "Local" not in labels, repr(labels))
+        omnibox = app.screen.query_one("Omnibox")
+        check("files: commands", all(omnibox._is_command(c) for c in ("files", "f", "local", "l")))
+
+
+async def navigation() -> None:
+    """Back/Forward stay with the panel focused; its edge drags; About is in Help."""
+    from frod.data import load_config
+    from frod.data.config import config_file
+
+    # An old config still carrying the dock setting must load.
+    config_file().write_text('{"navigation_left": false, "navigation_width": 50}')
+    load_config.cache_clear()
+    check("nav: old config loads", load_config().navigation_width == 50)
+
+    app = MarkdownViewer(cli_args=Namespace(file=[str(README)]))
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause(1)
+        nav = app.screen.query_one("Navigation")
+        check("nav: remembered width", nav.styles.width.value == 50, str(nav.styles.width))
+        await pilot.press("ctrl+l")
+        await pilot.pause(0.5)
+        footer = " ".join(str(k.description) for k in app.screen.query("ActionKey"))
+        check("nav: back and forward in footer", "Back" in footer and "Forward" in footer, footer)
+        check("nav: no dock toggle", "Dock" not in footer, footer)
+        check("nav: no About in footer", "About" not in footer, footer)
+
+        edge = app.screen.query_one("NavigationEdge")
+        check("nav: edge draws no text", not str(edge.render()).strip(), repr(str(edge.render())))
+        x, y = edge.region.x, edge.region.y + 5
+        await pilot.mouse_down(offset=(x, y))
+        await pilot.hover(offset=(x + 15, y))
+        await pilot.mouse_up(offset=(x + 15, y))
+        await pilot.pause(0.3)
+        check("nav: drag widens", nav.outer_size.width == 65, str(nav.outer_size.width))
+        check("nav: width saved", load_config().navigation_width == 65, str(load_config().navigation_width))
+        await pilot.mouse_down(offset=(nav.region.right - 1, y))
+        await pilot.hover(offset=(2, y))
+        await pilot.mouse_up(offset=(2, y))
+        await pilot.pause(0.3)
+        check("nav: narrowest is 20", nav.outer_size.width == 20, str(nav.outer_size.width))
+
+        await pilot.press("f1")
+        await pilot.pause(0.5)
+        help_text = app.screen.query_one("Markdown").source
+        check("help: About at the top", help_text.startswith("# Help\n\n## About"), help_text[:30])
+        await pilot.press("escape")
+
+    # A width saved on a wider terminal still leaves the document its 20 columns.
+    config_file().write_text('{"navigation_width": 500}')
+    load_config.cache_clear()
+    app = MarkdownViewer(cli_args=Namespace(file=[str(README)]))
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause(1)
+        nav = app.screen.query_one("Navigation")
+        check("nav: saved width clamped", nav.styles.width.value == 100, str(nav.styles.width))
 
 
 asyncio.run(main())
@@ -353,4 +410,5 @@ asyncio.run(session_history())
 asyncio.run(tasks())
 asyncio.run(startup())
 asyncio.run(local_root())
+asyncio.run(navigation())
 sys.exit(1 if FAILED else 0)

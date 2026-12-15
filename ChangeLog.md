@@ -9,6 +9,9 @@ Forked from [Frogmouth](https://github.com/Textualize/frogmouth) 0.9.2 plus its 
 - Runs on Textual 8, which brings mouse text selection: drag to select, `ctrl+c` to copy.
 - Frogmouth's look kept on the new Textual: its colours, boxed headings, green bullets.
 - Config, bookmarks and history live in `frod` directories of their own.
+- About is the top of Help (`F1`); `F2` is gone, and the `about` command opens Help.
+- Navigation always docks left; the dock toggle (`\`) is gone, and `ctrl+left`/`ctrl+right`
+  are Back and Forward even with the panel focused.
 
 ### Added
 
@@ -26,6 +29,9 @@ Forked from [Frogmouth](https://github.com/Textualize/frogmouth) 0.9.2 plus its 
   ⚠ a link Frod can't follow. It shows at once; `link_tooltip_delay` in the config sets a wait.
 - Task lists: `- [ ]` and `- [x]` items, bulleted or numbered, show a box that ticks on a
   click, saved to the file on disk. A file changed since it was opened is left alone.
+- The Files tab (formerly Local) starts at the top of the git repository holding the opened file, else its
+  folder, else the launch folder, rather than always at home.
+- The navigation panel's inner edge can be dragged to resize it; the width is remembered.
 
 ### Fixed
 

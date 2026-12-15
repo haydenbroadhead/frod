@@ -15,26 +15,16 @@ from textual.events import Paste
 from textual.screen import Screen
 from textual.widgets import Markdown
 
-from .. import __version__
 from ..links import Anchor, resolve
 from ..look import theme_for
 from ..data import load_config, load_history, save_config, save_history
-from ..dialogs import ErrorDialog, HelpDialog, InformationDialog, InputDialog
+from ..dialogs import ErrorDialog, HelpDialog, InputDialog
 from ..utility import (
     build_raw_bitbucket_url,
     build_raw_codeberg_url,
     build_raw_github_url,
     build_raw_gitlab_url,
     maybe_markdown,
-)
-from ..utility.advertising import (
-    APPLICATION_TITLE,
-    ORGANISATION_TITLE,
-    ORGANISATION_URL,
-    REPOSITORY_URL,
-    TEXTUAL_URL,
-    UPSTREAM_TITLE,
-    UPSTREAM_URL,
 )
 from ..widgets import Footer, LinkTip, Navigation, Omnibox, Viewer
 from ..widgets.navigation_panes import Bookmarks, History, LocalFiles
@@ -87,7 +77,6 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
         Binding("ctrl+y", "history", "", show=False),
         Binding("escape", "escape", "", show=False),
         Binding("f1", "help", "Help"),
-        Binding("f2", "about", "About"),
         Binding("ctrl+n", "navigation", "Navigation"),
         Binding("ctrl+q", "app.quit", "Quit"),
         Binding("f10", "toggle_theme", "", show=False),
@@ -294,10 +283,6 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
         """
         await self._from_forge("Codeberg", event, build_raw_codeberg_url)
 
-    def on_omnibox_about_command(self) -> None:
-        """Handle being asked to show the about dialog."""
-        self.action_about()
-
     def on_omnibox_help_command(self) -> None:
         """Handle being asked to show the help document."""
         self.action_help()
@@ -491,18 +476,6 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
     def action_help(self) -> None:
         """Show the help."""
         self.app.push_screen(HelpDialog())
-
-    def action_about(self) -> None:
-        """Show the about dialog."""
-        self.app.push_screen(
-            InformationDialog(
-                f"{APPLICATION_TITLE} [b dim]v{__version__}",
-                f"A fork of [@click=app.visit('{UPSTREAM_URL}')]{UPSTREAM_TITLE}[/] "
-                f"by [@click=app.visit('{ORGANISATION_URL}')]{ORGANISATION_TITLE}[/], "
-                f"built with [@click=app.visit('{TEXTUAL_URL}')]Textual[/].\n\n"
-                f"[@click=app.visit('{REPOSITORY_URL}')]{REPOSITORY_URL}[/]",
-            )
-        )
 
     def add_bookmark(self, location: Path | URL, bookmark: str) -> None:
         """Handle adding the bookmark.

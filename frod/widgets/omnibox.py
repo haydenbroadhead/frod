@@ -42,7 +42,8 @@ class Omnibox(Input):
             self.value = self.visiting
 
     _ALIASES: dict[str, str] = {
-        "a": "about",
+        "a": "help",
+        "about": "help",
         "b": "bookmarks",
         "bm": "bookmarks",
         "bb": "bitbucket",
@@ -53,7 +54,9 @@ class Omnibox(Input):
         "gh": "github",
         "gl": "gitlab",
         "h": "history",
-        "l": "local",
+        "f": "files",
+        "l": "files",
+        "local": "files",
         "obs": "obsidian",
         "toc": "contents",
         "q": "quit",
@@ -198,7 +201,7 @@ class Omnibox(Input):
     class LocalFilesCommand(Message):
         """The local files command."""
 
-    def command_local(self, _: str) -> None:
+    def command_files(self, _: str) -> None:
         """View the local files."""
         self.post_message(self.LocalFilesCommand())
 
@@ -222,13 +225,6 @@ class Omnibox(Input):
     def command_history(self, _: str) -> None:
         """The history command."""
         self.post_message(self.HistoryCommand())
-
-    class AboutCommand(Message):
-        """The about command."""
-
-    def command_about(self, _: str) -> None:
-        """The about command."""
-        self.post_message(self.AboutCommand())
 
     class HelpCommand(Message):
         """The help command."""

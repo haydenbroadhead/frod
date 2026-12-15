@@ -35,10 +35,13 @@ and a table of contents.
   or clears the task and saves that to the file. Only a file on disk is written, and never
   one that has changed since it was opened (<kbd>ctrl</kbd>+<kbd>r</kbd> reloads). In a
   numbered list the box follows the number. `frod/tasks.py`.
-- **The Local tab starts where you are**: at the top of the git repository holding the
+- **The Files tab starts where you are**: at the top of the git repository holding the
   opened file, else that file's folder. With no file (or a URL) the same rule is applied to
   the folder Frod was launched from, and home is the last resort. Frogmouth always started
   at home. `starting_folder` in `frod/widgets/navigation_panes/local_files.py`.
+- **A resizable navigation panel**: drag its inner edge; the width is remembered. It always
+  docks left, and <kbd>ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd> stay Back and Forward while it
+  has focus. About is the top of Help (<kbd>F1</kbd>).
 - **Its own state**: config in `~/.config/frod/`, bookmarks and history in `~/.local/share/frod/`.
   Frogmouth's `textualize/frogmouth` directories are never read or written.
 

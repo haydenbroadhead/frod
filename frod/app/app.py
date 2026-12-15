@@ -1,7 +1,6 @@
 """The main application class for the viewer."""
 
 from argparse import ArgumentParser, Namespace
-from webbrowser import open as open_url
 
 from textual import __version__ as textual_version  # pylint: disable=no-name-in-module
 from textual.app import App
@@ -47,14 +46,6 @@ class MarkdownViewer(App[None]):
     def get_key_display(self, binding: Binding) -> str:
         """Show keys as Frogmouth did: `CTRL+N`, not Textual 1.0's `^n`."""
         return binding.key_display or binding.key.upper()
-
-    def action_visit(self, url: str) -> None:
-        """Visit the given URL, via the operating system.
-
-        Args:
-            url: The URL to visit.
-        """
-        open_url(url)
 
 
 def get_args() -> Namespace:
