@@ -57,12 +57,21 @@ class Navigation(Vertical, can_focus=False, can_focus_children=True):
     docked_left: var[bool] = var(True)
     """Should navigation be docked to the left side of the screen?"""
 
+    def __init__(self, local_root: Path) -> None:
+        """Initialise the navigation panel.
+
+        Args:
+            local_root: The folder the Local tab shows first.
+        """
+        super().__init__()
+        self._local_root = local_root
+
     def compose(self) -> ComposeResult:
         """Compose the content of the navigation pane."""
         self.popped_out = False
         # pylint:disable=attribute-defined-outside-init
         self._contents = TableOfContents()
-        self._local_files = LocalFiles()
+        self._local_files = LocalFiles(self._local_root)
         self._bookmarks = Bookmarks()
         self._history = History()
         with TabbedContent() as tabs:

@@ -10,8 +10,35 @@ from textual.app import ComposeResult
 from textual.message import Message
 from textual.widgets import DirectoryTree
 
-from ...utility import maybe_markdown
+from ...utility import is_likely_url, maybe_markdown
 from .navigation_pane import NavigationPane
+
+
+def starting_folder(initial_location: str | None) -> Path:
+    """The folder the Local tab starts in, for what Frod was launched with.
+
+    Args:
+        initial_location: The location given on the command line, if any.
+
+    Returns:
+        The top of the git repository holding the opened file, else the
+        file's own folder. With no local file (nothing, or a URL) the same
+        is asked of the folder Frod was launched from. Home if all else fails.
+    """
+    home = Path("~").expanduser()
+    try:
+        start = Path.cwd()
+    except OSError:  # Launched from a folder that has since been deleted.
+        start = home
+    if initial_location and not is_likely_url(initial_location):
+        given = Path(initial_location).expanduser().resolve()
+        if given.is_dir():
+            start = given
+        elif given.is_file():
+            start = given.parent
+    if not start.is_dir():
+        return home
+    return next((folder for folder in (start, *start.parents) if (folder / ".git").exists()), start)
 
 
 class FilteredDirectoryTree(DirectoryTree):  # pylint:disable=too-many-ancestors
@@ -61,13 +88,18 @@ class LocalFiles(NavigationPane):
     }
     """
 
-    def __init__(self) -> None:
-        """Initialise the local files navigation pane."""
+    def __init__(self, root: Path) -> None:
+        """Initialise the local files navigation pane.
+
+        Args:
+            root: The folder to show first.
+        """
         super().__init__("Local")
+        self._root = root
 
     def compose(self) -> ComposeResult:
         """Compose the child widgets."""
-        yield FilteredDirectoryTree(Path("~").expanduser())
+        yield FilteredDirectoryTree(self._root)
 
     def chdir(self, path: Path) -> None:
         """Change the filesystem view to the given directory.

@@ -38,6 +38,7 @@ from ..utility.advertising import (
 )
 from ..widgets import Footer, LinkTip, Navigation, Omnibox, Viewer
 from ..widgets.navigation_panes import Bookmarks, History, LocalFiles
+from ..widgets.navigation_panes.local_files import starting_folder
 from ..widgets.viewer import WELCOME
 
 
@@ -110,7 +111,7 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
         """
         yield Omnibox(classes="focusable")
         with Horizontal():
-            yield Navigation()
+            yield Navigation(starting_folder(self._initial_location))
             yield Viewer(classes="focusable")
         yield Footer()
         yield LinkTip()

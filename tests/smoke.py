@@ -313,6 +313,38 @@ async def startup() -> None:
         Markdown.update = update
 
 
+async def local_root() -> None:
+    """The Local tab starts at the git top level, else the file's folder, else the launch folder."""
+    from frod.widgets.navigation_panes.local_files import starting_folder
+
+    repo = Path(tempfile.mkdtemp()).resolve()
+    (repo / ".git").mkdir()
+    (repo / "docs").mkdir()
+    (repo / "docs" / "a.md").write_text("# A\n")
+    loose = Path(tempfile.mkdtemp()).resolve()
+    (loose / "b.md").write_text("# B\n")
+    here = os.getcwd()
+    try:
+        os.chdir(repo / "docs")
+        check("root: file in a repo", starting_folder(str(repo / "docs" / "a.md")) == repo)
+        check("root: relative file", starting_folder("a.md") == repo)
+        check("root: nothing given, launched in a repo", starting_folder(None) == repo)
+        check("root: a URL, launched in a repo", starting_folder("https://example.com/x.md") == repo)
+        check("root: file outside a repo", starting_folder(str(loose / "b.md")) == loose)
+        check("root: missing file falls back to launch folder",
+              starting_folder(str(loose / "nope.md")) == repo)
+        os.chdir(loose)
+        check("root: nothing given, outside a repo", starting_folder(None) == loose)
+    finally:
+        os.chdir(here)
+
+    app = MarkdownViewer(cli_args=Namespace(file=[str(repo / "docs" / "a.md")]))
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause(0.5)
+        tree = app.screen.query_one("FilteredDirectoryTree")
+        check("root: Local tab shows it", Path(tree.path) == repo, str(tree.path))
+
+
 asyncio.run(main())
 asyncio.run(links())
 asyncio.run(images())
@@ -320,4 +352,5 @@ asyncio.run(link_tooltips())
 asyncio.run(session_history())
 asyncio.run(tasks())
 asyncio.run(startup())
+asyncio.run(local_root())
 sys.exit(1 if FAILED else 0)
