@@ -42,6 +42,11 @@ and a table of contents.
 - **A resizable navigation panel**: drag its inner edge; the width is remembered. It always
   docks left, and <kbd>ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd> stay Back and Forward while it
   has focus. About is the top of Help (<kbd>F1</kbd>).
+- **Find in page**: <kbd>ctrl</kbd>+<kbd>f</kbd> highlights every match (case ignored);
+  <kbd>enter</kbd> or <kbd>↓</kbd> steps to the next, <kbd>↑</kbd> back, <kbd>esc</kbd>
+  closes. Tables aren't searched. `frod/find.py`.
+- **Live reload**: a document from disk is redrawn when its file changes, staying where you
+  were scrolled to. Checked once a second; `frod/widgets/viewer.py`.
 - **Its own state**: config in `~/.config/frod/`, bookmarks and history in `~/.local/share/frod/`.
   Frogmouth's `textualize/frogmouth` directories are never read or written.
 

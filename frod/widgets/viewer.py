@@ -21,6 +21,7 @@ from typing_extensions import Final
 
 from .. import __version__
 from ..dialogs import ErrorDialog
+from ..find import Finder
 from ..utility.advertising import APPLICATION_TITLE, FORKED_FROM, USER_AGENT
 from ..links import describe, href_at, resolve
 from ..look import Markdown
@@ -171,6 +172,31 @@ class Viewer(VerticalScroll, can_focus=True, can_focus_children=True):
     class HistoryUpdated(ViewerMessage):
         """Message sent when the history is updated."""
 
+    class Found(ViewerMessage):
+        """Message sent when what find has found changes."""
+
+        def __init__(self, viewer: Viewer, current: int | None, total: int) -> None:
+            super().__init__(viewer)
+            self.current = current
+            """The match being looked at, counted from 0; None with no matches."""
+            self.total = total
+            """How many matches there are."""
+
+    WATCH_SECONDS: Final[float] = 1.0
+    """How often the document on disk is checked for changes."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._finder = Finder()
+        self._find_text = ""
+        """What find in page is looking for; empty when it isn't."""
+        self._on_disk: tuple[Path, int] | None = None
+        """The file being shown and its modification time when last read."""
+
+    def on_mount(self) -> None:
+        """Start watching the document on disk."""
+        self.set_interval(self.WATCH_SECONDS, self._check_disk)
+
     def compose(self) -> ComposeResult:
         """Compose the markdown viewer."""
         # Empty until there's something to show: a file opened at startup would
@@ -225,6 +251,8 @@ class Viewer(VerticalScroll, can_focus=True, can_focus_children=True):
         """
         # We've loaded something fresh, ensure we're at the top.
         self.scroll_home(animate=False)
+        self._watch(location)
+        self.call_after_refresh(self._refind)
         # If we've made it in here we are viewing an actual location.
         self.viewing_location = True
         # Remember the location in the history if we're supposed to.
@@ -328,8 +356,80 @@ class Viewer(VerticalScroll, can_focus=True, can_focus_children=True):
             content: The text to show.
         """
         self.viewing_location = False
+        self._on_disk = None
         self.document.update(content)
         self.scroll_home(animate=False)
+        self.call_after_refresh(self._refind)
+
+    def _watch(self, location: Path | URL) -> None:
+        """Note the file just loaded, if it came from disk, to notice it changing."""
+        self._on_disk = None
+        if isinstance(location, Path) and (path := self.document.path) is not None:
+            try:
+                self._on_disk = (path, path.stat().st_mtime_ns)
+            except OSError:
+                pass
+
+    def _check_disk(self) -> None:
+        """Redraw the document if its file has changed, staying where the reader is."""
+        if self._on_disk is None or not self.viewing_location:
+            return
+        path, seen = self._on_disk
+        try:
+            changed = path.stat().st_mtime_ns
+            if changed == seen:
+                return
+            self._on_disk = (path, changed)
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return  # Mid-save, or gone: try again on the next tick.
+        # Ticking a task writes the file and updates the source to match: nothing to redraw.
+        if text.splitlines() != self.document.source.splitlines():
+            self._reload_from_disk(path)
+
+    @work(exclusive=True)
+    async def _reload_from_disk(self, path: Path) -> None:
+        """Redraw the document from its file, keeping the scroll position."""
+        y = self.scroll_y
+        try:
+            await self.document.load(path)
+        except OSError:
+            return
+        self.call_after_refresh(self.scroll_to, y=y, animate=False)
+        self.call_after_refresh(self._refind, False)
+
+    def find(self, text: str) -> None:
+        """Highlight every match for `text` and show the first; empty text stops finding."""
+        self._find_text = text
+        self._refind()
+
+    def find_step(self, by: int) -> None:
+        """Show the next (1) or previous (-1) match."""
+        self._finder.step(by)
+        self._found(scroll=True)
+
+    def _refind(self, scroll: bool = True) -> None:
+        """Search the document as it is now for the current text."""
+        self._finder.search(self.document, self._find_text)
+        self._found(scroll)
+
+    def _found(self, scroll: bool) -> None:
+        """Report the matches, and bring the current one into view."""
+        match = self._finder.current
+        self.post_message(self.Found(self, self._finder.index if match else None, len(self._finder.matches)))
+        if match is None or not scroll:
+            return
+        self.scroll_to_widget(match.block, top=True, animate=False)
+        line = match.line
+        if line:
+            # A tall block (a long code listing): centre the match's own line.
+            self.call_after_refresh(
+                lambda: self.scroll_to(
+                    y=self.scroll_y + match.block.region.y - self.content_region.y
+                    + line - self.content_region.height // 2,
+                    animate=False,
+                )
+            )
 
     def _jump(self, direction: Callable[[], bool]) -> None:
         """Jump in a particular direction within the history.

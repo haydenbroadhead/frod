@@ -19,6 +19,7 @@ from ..links import Anchor, resolve
 from ..look import theme_for
 from ..data import load_config, load_history, save_config, save_history
 from ..dialogs import ErrorDialog, HelpDialog, InputDialog
+from ..find import FindBar
 from ..utility import (
     build_raw_bitbucket_url,
     build_raw_codeberg_url,
@@ -38,6 +39,11 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
     DEFAULT_CSS = """
     .focusable {
         border: blank;
+    }
+
+    /* The document area takes what the address bar, find bar and footer leave. */
+    Main > #body {
+        height: 1fr;
     }
 
     .focusable:focus {
@@ -69,6 +75,7 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
         Binding("/,:", "omnibox", "Omnibox", show=False),
         Binding("ctrl+b", "bookmarks", "", show=False),
         Binding("ctrl+d", "bookmark_this", "", show=False),
+        Binding("ctrl+f", "find", "", show=False),
         Binding("ctrl+l", "local_files", "", show=False),
         Binding("ctrl+left", "backward", "Back", key_display="CTRL+←"),
         Binding("ctrl+right", "forward", "Forward", key_display="CTRL+→"),
@@ -99,9 +106,10 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
             The result of composing the screen.
         """
         yield Omnibox(classes="focusable")
-        with Horizontal():
+        with Horizontal(id="body"):
             yield Navigation(starting_folder(self._initial_location))
             yield Viewer(classes="focusable")
+        yield FindBar()
         yield Footer()
         yield LinkTip()
 
@@ -511,6 +519,23 @@ class Main(Screen[None]):  # pylint:disable=too-many-public-methods
             InputDialog("Bookmark title:", title),
             partial(self.add_bookmark, location),
         )
+
+    def action_find(self) -> None:
+        """Open find in page."""
+        self.query_one(FindBar).open()
+
+    def on_find_bar_changed(self, event: FindBar.Changed) -> None:
+        self.query_one(Viewer).find(event.text)
+
+    def on_find_bar_step(self, event: FindBar.Step) -> None:
+        self.query_one(Viewer).find_step(event.by)
+
+    def on_find_bar_closed(self) -> None:
+        (viewer := self.query_one(Viewer)).find("")
+        viewer.focus()
+
+    def on_viewer_found(self, event: Viewer.Found) -> None:
+        self.query_one(FindBar).count(event.current, event.total)
 
     def action_toggle_theme(self) -> None:
         """Toggle the light/dark mode theme."""

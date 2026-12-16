@@ -32,6 +32,8 @@ Forked from [Frogmouth](https://github.com/Textualize/frogmouth) 0.9.2 plus its 
 - The Files tab (formerly Local) starts at the top of the git repository holding the opened file, else its
   folder, else the launch folder, rather than always at home.
 - The navigation panel's inner edge can be dragged to resize it; the width is remembered.
+- Find in page (`ctrl+f`): every match highlighted, `enter`/`↓` next, `↑` previous.
+- Live reload: a document on disk is redrawn when the file changes, keeping the scroll position.
 
 ### Fixed
 

@@ -276,8 +276,9 @@ async def tasks() -> None:
         check("stale page leaves file alone", todo.read_text() == "- [ ] something else\n")
 
         # Text shown with update() has no file to write to.
-        markdown = app.screen.query_one("Viewer Markdown")
-        await markdown.update("- [ ] remote task\n")
+        # Through the viewer, as the app does: a bare update() would leave live reload
+        # watching the file, and its next check would redraw the page from disk.
+        app.screen.query_one("Viewer").show("- [ ] remote task\n")
         await pilot.pause(0.5)
         await pilot.click(app.screen.query_one("TaskBox"))
         await pilot.pause(0.3)
@@ -402,6 +403,51 @@ async def navigation() -> None:
         check("nav: saved width clamped", nav.styles.width.value == 100, str(nav.styles.width))
 
 
+async def find_and_reload() -> None:
+    """ctrl+f finds and steps through matches; a file changed on disk redraws in place."""
+    docs = Path(tempfile.mkdtemp())
+    page = docs / "page.md"
+    body = "\n\n".join(f"Paragraph {n} of filler text." for n in range(60))
+    page.write_text(f"# Top\n\nA needle here.\n\n{body}\n\nAnother needle, far down.\n\n```\n" + "code\n" * 40 + "needle in code\n```\n")
+    app = MarkdownViewer(cli_args=Namespace(file=[str(page)]))
+    async with app.run_test(size=(100, 30)) as pilot:
+        await pilot.pause(1)
+        viewer = app.screen.query_one("Viewer")
+        await pilot.press("ctrl+f")
+        for ch in "NEEDLE":
+            await pilot.press(ch)
+        await pilot.pause(0.5)
+        label = app.screen.query_one("FindBar #count")
+        check("find: counts matches, case ignored", str(label.content) == "1 of 3", str(label.content))
+        await pilot.press("enter")
+        await pilot.pause(0.5)
+        check("find: enter steps", str(label.content) == "2 of 3", str(label.content))
+        check("find: scrolls to the match", viewer.scroll_y > 0, str(viewer.scroll_y))
+        await pilot.press("enter")
+        await pilot.pause(0.5)
+        fence = app.screen.query_one("MarkdownFence")
+        check("find: a match deep in a code block is in view",
+              viewer.content_region.y <= fence.region.y + 41 < viewer.content_region.bottom,
+              f"fence at {fence.region.y}, view {viewer.content_region}")
+        await pilot.press("up")
+        await pilot.pause(0.3)
+        check("find: up steps back", str(label.content) == "2 of 3", str(label.content))
+        para = next(p for p in app.screen.query("MarkdownParagraph") if "needle here" in p._content.plain)
+        check("find: highlighted", len(para._content.spans) > 0)
+        await pilot.press("escape")
+        await pilot.pause(0.3)
+        check("find: escape clears highlights", not any(s.style and "e5c07b" in str(s.style) for s in para._content.spans))
+        check("find: escape closes the bar", not app.screen.query_one("FindBar").has_class("-open"))
+
+        viewer.scroll_to(y=20, animate=False)
+        await pilot.pause(0.3)
+        page.write_text(page.read_text().replace("# Top", "# Changed on disk"))
+        await pilot.pause(2)
+        h1 = app.screen.query("MarkdownH1").first()
+        check("reload: picks up the edit", "Changed on disk" in h1._content.plain, h1._content.plain)
+        check("reload: keeps scroll", viewer.scroll_y == 20, str(viewer.scroll_y))
+
+
 asyncio.run(main())
 asyncio.run(links())
 asyncio.run(images())
@@ -411,4 +457,5 @@ asyncio.run(tasks())
 asyncio.run(startup())
 asyncio.run(local_root())
 asyncio.run(navigation())
+asyncio.run(find_and_reload())
 sys.exit(1 if FAILED else 0)

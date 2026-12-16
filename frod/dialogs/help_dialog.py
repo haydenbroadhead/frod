@@ -48,6 +48,7 @@ HELP: Final[
 
 | Key | Command |
 | -- | -- |
+| `Ctrl+f` | Find in page: `Enter`/`↓` next, `↑` previous, `Escape` closes |
 | `Ctrl+d` | Add the current document to the bookmarks |
 | `Ctrl+r` | Reload the current document |
 | `Ctrl+q` | Quit the application |
